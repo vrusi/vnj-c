@@ -52,6 +52,36 @@ window.QUESTIONS.push(
   </ul>`
 },
 {
+  id: "nav-datova-hranica", s: "navigacia", t: "Zem",
+  q: "Čo je dátumová hranica a kade vedie? Čo sa deje s dátumom pri jej prekročení?",
+  a: `
+  <ul>
+    <li><b>Dátumová hranica</b> (International Date Line, IDL) je <b>jedna</b>. Vedie približne po <b>180° poludníku</b> (antimeridian), na opačnej strane Zeme než nultý poludník.</li>
+    <li><b>180° E a 180° W je ten istý poludník.</b> „Rozhranie medzi E180 a W180“ je teda jedna čiara, kde sa východná dĺžka mení na západnú (E179,9° → W179,9°).</li>
+    <li><b>Prečo sa tam mení dátum</b>: na východ od Greenwichu každé časové pásmo pridá 1 h, na 180° je to +12 h. Na západ každé uberie 1 h, na 180° je to −12 h. Na 180° sa tieto strany stretnú s rozdielom <b>24 h</b>, teda celého dňa.</li>
+    <li><b>Prekročenie</b>:
+      <ul>
+        <li>plavba <b>na západ</b> (z W do E dĺžky): dátum sa <b>posunie o deň dopredu</b> (pridá sa deň),</li>
+        <li>plavba <b>na východ</b> (z E do W dĺžky): dátum sa <b>posunie o deň späť</b> (uberie sa deň).</li>
+      </ul>
+    </li>
+    <li><b>Hranice časových pásiem</b> menia len <b>hodinu</b>, nie dátum. Dátum mení iba dátumová hranica (a polnoc).</li>
+    <li><b>Priebeh</b>: väčšinou cez otvorený Tichý oceán. Odkláňa sa od 180°, aby nedelila štáty:
+      <ul>
+        <li>okolo <b>Čukotky</b> (Rusko) na východ, aby celé Rusko malo rovnaký dátum,</li>
+        <li>okolo <b>Aleút</b> (Aljaška) na západ,</li>
+        <li>okolo <b>Fidži</b> a <b>Tongy</b>,</li>
+        <li>veľký výbežok na východ pri <b>Kiribati</b> (pásmo až UTC+14).</li>
+      </ul>
+    </li>
+  </ul>
+  <h3>Príklady</h3>
+  <ul class="calc">
+    <li>Londýn pondelok 12:00 → Fidži (UTC+12) utorok 00:00, Samoa americká (UTC−11) pondelok 01:00.</li>
+    <li>Kiribati, Line Islands (UTC+14) a Havaj (UTC−10): rovnaký čas na hodinách, ale dátum sa líši o 1 deň.</li>
+  </ul>`
+},
+{
   id: "nav-jednotky", s: "navigacia", t: "Jednotky a smery",
   q: "Vzdialenosti v navigácii, jednotka rýchlosti, meranie rýchlosti a hĺbky, kruhový a rumbový systém smerov.",
   a: `
