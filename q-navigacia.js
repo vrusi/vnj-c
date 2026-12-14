@@ -188,6 +188,73 @@ window.QUESTIONS.push(
   </ul>`
 },
 {
+  id: "nav-znacky", s: "navigacia", t: "Mapy",
+  q: "Mapové značky nebezpečenstiev: útes nad hladinou, útes vysychajúci pri odlive, útes v úrovni hladiny pri odlive, útes pod hladinou, vraky a prekážky.",
+  a: `
+  <h3>Skaly podľa výšky voči vode</h3>
+  <svg viewBox="0 0 640 350" role="img" aria-label="Profil štyroch skál: nad vysokou vodou, medzi vysokou vodou a nulou mapy, v úrovni nuly mapy a pod ňou, s mapovou značkou pod každou.">
+    <rect x="0" y="90" width="640" height="160" style="fill:#7fb8e0;opacity:.3"/>
+    <rect x="0" y="160" width="640" height="90" style="fill:#3f8cc9;opacity:.35"/>
+    <line x1="0" x2="640" y1="90" y2="90" stroke="currentColor" stroke-dasharray="6 4"/>
+    <line x1="0" x2="640" y1="160" y2="160" stroke="currentColor" stroke-width="1.5"/>
+    <text x="6" y="84" font-size="12" fill="currentColor">vysoká voda (MHWS)</text>
+    <text x="6" y="154" font-size="12" fill="currentColor">nula mapy = najnižší odliv</text>
+    <polygon points="180,250 202,75 215,50 230,56 242,90 260,250" style="fill:#8a7a5a"/>
+    <polygon points="300,250 322,150 335,125 350,131 362,165 380,250" style="fill:#8a7a5a"/>
+    <polygon points="420,250 442,185 455,160 470,166 482,200 500,250" style="fill:#8a7a5a"/>
+    <polygon points="540,250 562,230 575,205 590,211 602,240 620,250" style="fill:#8a7a5a"/>
+    <rect x="0" y="250" width="640" height="4" style="fill:#8a7a5a"/>
+    <line x1="252" x2="252" y1="90" y2="54" stroke="currentColor" marker-end="url(#zn-ar)"/>
+    <text x="258" y="72" font-size="12" fill="currentColor">(4)</text>
+    <line x1="372" x2="372" y1="160" y2="129" stroke="currentColor"/>
+    <text x="378" y="148" font-size="12" fill="currentColor" text-decoration="underline">2₁</text>
+    <line x1="612" x2="612" y1="160" y2="207" stroke="currentColor"/>
+    <text x="604" y="186" font-size="12" fill="currentColor" text-anchor="end">4₈</text>
+    <g font-size="12" fill="currentColor" text-anchor="middle">
+      <text x="220" y="272">vždy nad vodou</text>
+      <text x="340" y="272">vysychá pri odlive</text>
+      <text x="460" y="272">v úrovni hladiny</text><text x="460" y="286">pri najnižšom odlive</text>
+      <text x="580" y="272">pod hladinou</text>
+    </g>
+    <path d="M204 322 q4 -14 16 -12 q14 -2 16 10 q-2 10 -16 8 q-12 2 -16 -6z" style="fill:#f2dd9c;stroke:#6b5a2a"/>
+    <text x="242" y="324" font-size="12" fill="currentColor">(4)</text>
+    <g stroke="currentColor" stroke-width="2"><line x1="340" x2="340" y1="306" y2="330"/><line x1="329.6" x2="350.4" y1="312" y2="324"/><line x1="329.6" x2="350.4" y1="324" y2="312"/></g>
+    <text x="356" y="324" font-size="12" fill="currentColor" text-decoration="underline">2₁</text>
+    <g stroke="currentColor" stroke-width="2"><line x1="460" x2="460" y1="306" y2="330"/><line x1="448" x2="472" y1="318" y2="318"/></g>
+    <g fill="currentColor"><circle cx="453" cy="311" r="2"/><circle cx="467" cy="311" r="2"/><circle cx="453" cy="325" r="2"/><circle cx="467" cy="325" r="2"/></g>
+    <circle cx="580" cy="318" r="18" style="fill:#7fb8e0;fill-opacity:.45" stroke="currentColor" stroke-dasharray="2 3"/>
+    <g stroke="currentColor" stroke-width="2"><line x1="580" x2="580" y1="308" y2="328"/><line x1="570" x2="590" y1="318" y2="318"/></g>
+    <defs><marker id="zn-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  </svg>
+  <ul>
+    <li><b>Skala vždy nad vodou</b> (aj pri vysokej vode): nakreslená ako malý ostrov (farba pevniny). Číslo v <b>zátvorke</b> je výška nad <b>vysokou vodou (MHWS)</b>, napr. (4) = 4 m.</li>
+    <li><b>Skala vysychajúca pri odlive</b> (pri prílive zaplavená, pri odlive vyčnieva): <b>hviezdička</b>. <b>Podčiarknuté</b> číslo je vysychajúca výška nad nulou mapy, napr. <u>2₁</u> = pri najnižšom odlive vyčnieva 2,1 m.</li>
+    <li><b>Skala v úrovni hladiny pri najnižšom odlive</b> (awash, vrchol je presne na nule mapy): <b>krížik so štyrmi bodkami</b>.</li>
+    <li><b>Skala pod hladinou</b> (aj pri najnižšom odlive), nebezpečná pre plavbu: <b>krížik v bodkovanom krúžku</b> s modrým podkladom. Ak je hĺbka známa, je v krúžku namiesto krížika číslo, napr. 4₈ = 4,8 m pod nulou mapy.</li>
+  </ul>
+  <h3>Vraky a prekážky</h3>
+  <div class="syms">
+    <figure><svg viewBox="0 0 90 60"><line x1="8" x2="82" y1="40" y2="40" stroke="currentColor" stroke-dasharray="3 3"/><path d="M18 34 L72 34 L64 46 L26 46 Z" fill="currentColor"/><line x1="45" x2="45" y1="34" y2="14" stroke="currentColor" stroke-width="2"/></svg>Vrak, časť trupu alebo nadstavby je nad vodou</figure>
+    <figure><svg viewBox="0 0 90 60"><ellipse cx="45" cy="30" rx="36" ry="22" style="fill:#7fb8e0;fill-opacity:.45" stroke="currentColor" stroke-dasharray="2 3"/><g stroke="currentColor" stroke-width="2"><line x1="24" x2="66" y1="30" y2="30"/><line x1="35" x2="35" y1="23" y2="37"/><line x1="45" x2="45" y1="23" y2="37"/><line x1="55" x2="55" y1="23" y2="37"/></g></svg>Nebezpečný vrak, hĺbka neznáma</figure>
+    <figure><svg viewBox="0 0 90 60"><g stroke="currentColor" stroke-width="2"><line x1="24" x2="66" y1="30" y2="30"/><line x1="35" x2="35" y1="23" y2="37"/><line x1="45" x2="45" y1="23" y2="37"/><line x1="55" x2="55" y1="23" y2="37"/></g></svg>Vrak, ktorý nie je nebezpečný pre plavbu (hlboko)</figure>
+    <figure><svg viewBox="0 0 90 60"><ellipse cx="45" cy="30" rx="36" ry="22" style="fill:#7fb8e0;fill-opacity:.45" stroke="currentColor" stroke-dasharray="2 3"/><text x="45" y="35" font-size="14" text-anchor="middle" fill="currentColor">4₂ Wk</text></svg>Vrak so známou hĺbkou (4,2 m)</figure>
+    <figure><svg viewBox="0 0 90 60"><ellipse cx="45" cy="30" rx="36" ry="22" style="fill:#7fb8e0;fill-opacity:.45" stroke="currentColor" stroke-dasharray="2 3"/><text x="45" y="35" font-size="14" text-anchor="middle" fill="currentColor">Obstn</text></svg>Prekážka (obstruction), napr. kotva, ruiny</figure>
+  </div>
+  <h3>Prílivový prúd (tidal diamond)</h3>
+  <div class="syms">
+    <figure><svg viewBox="0 0 90 60"><path d="M45 8 L65 30 L45 52 L25 30 Z" style="fill:#fff;stroke:#c4007a" stroke-width="2"/><text x="45" y="36" font-size="16" font-weight="700" text-anchor="middle" style="fill:#c4007a">J</text></svg>Kosoštvorec s písmenom</figure>
+  </div>
+  <ul>
+    <li>Fialový <b>kosoštvorec</b> označuje miesto, kde sa merali prílivové prúdy.</li>
+    <li>Písmeno (A, B, C … J … T) <b>nie je svetová strana</b>. Je to len <b>označenie miesta</b>, písmená idú po abecede.</li>
+    <li>V <b>tabuľke na okraji mapy</b> nájdeš stĺpec s tým písmenom. V ňom je <b>smer a rýchlosť prúdu</b> pre každú hodinu pred a po vysokej vode v referenčnom prístave (skočný a hluchý príliv).</li>
+  </ul>
+  <div class="tip">
+    <b>Pomôcka:</b> <b>bodkovaný krúžok</b> s modrým podkladom = nebezpečenstvo pod hladinou, ktoré treba obísť.
+    Podčiarknuté číslo = vyčnieva pri odlive (nad nulou mapy). Číslo v zátvorke = výška nad vysokou vodou. Obyčajné číslo = hĺbka pod nulou mapy. Malé číslo dole sú decimetre (4₈ = 4,8 m).
+  </div>`
+},
+{
   id: "nav-majaky", s: "navigacia", t: "Svetlá a majáky",
   q: "Charakteristiky svetiel majákov, ich skratky a práca so Zoznamom svetiel (List of Lights).",
   a: `
