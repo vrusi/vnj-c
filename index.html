@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VNJ C – cvičné otázky</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #fff; --text: #1b2733; --muted: #5d6b78;
+    --accent: #1f5f99; --accent-soft: #e3edf7; --ok: #2e7d4f; --ok-soft: #e2f2e8;
+    --bad: #b3402e; --bad-soft: #f8e5e1; --border: #d9e0e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10161c; --card: #19222b; --text: #e3e9ee; --muted: #93a1ad;
+      --accent: #6aa8e0; --accent-soft: #1d3247; --ok: #6cc391; --ok-soft: #1a3426;
+      --bad: #e58a78; --bad-soft: #3a211c; --border: #2b3641;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  header h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  header p { margin: 0 0 20px; color: var(--muted); font-size: .95rem; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: .9rem;
+  }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; color: var(--muted); font-size: .9rem; }
+  .toolbar label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .toolbar .spacer { flex: 1; }
+  .linkbtn { background: none; border: none; color: var(--accent); cursor: pointer; font-size: .9rem; padding: 0; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  }
+  .meta { display: flex; justify-content: space-between; color: var(--muted); font-size: .85rem; margin-bottom: 8px; }
+  .subject { color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .question { font-size: 1.2rem; font-weight: 600; margin: 0 0 16px; }
+  .answer { border-top: 1px solid var(--border); padding-top: 12px; }
+  .answer h3 { font-size: 1rem; margin: 16px 0 6px; }
+  .answer ul { margin: 6px 0; padding-left: 22px; }
+  .answer li { margin: 3px 0; }
+  .tip { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; margin-top: 14px; font-size: .95rem; }
+  .calc { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  button.btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: .95rem;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+  button.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+  .nav { display: flex; justify-content: space-between; margin-top: 14px; }
+  .status { font-size: .85rem; }
+  .status.known { color: var(--ok); }
+  .status.unknown { color: var(--bad); }
+  .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+  footer { margin-top: 32px; color: var(--muted); font-size: .8rem; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Velitel námořní jachty C – cvičné otázky</h1>
+    <p>Ústna skúška: z každého predmetu 5 otázok, na úspech treba väčšinu správne. Odpoveď si povedz nahlas a až potom ju odkry.</p>
+  </header>
+
+  <div class="filters" id="filters"></div>
+  <div class="toolbar">
+    <label><input type="checkbox" id="onlyUnknown"> len tie, čo ešte neviem</label>
+    <label><input type="checkbox" id="shuffle"> zamiešať</label>
+    <span class="spacer"></span>
+    <span id="progress"></span>
+    <button class="linkbtn" id="reset">vymazať pokrok</button>
+  </div>
+
+  <div id="view"></div>
+
+  <footer>
+    Sylabus podľa <a href="https://md.gov.cz/getattachment/Dokumenty/Namorni-urad-CR/Velitele-namornich-jachet-(prukazy-zpusobilosti)/Jachtari/Doporuceni_pro_vycvik_k_ziskani_odborne_zpusobilosti.pdf.aspx?lang=cs-CZ">Doporučení pro výcvik (Námořní úřad ČR)</a>,
+    formát skúšky podľa <a href="https://www.zakonyprolidi.cz/cs/2000-315">vyhlášky 315/2000 Sb.</a>
+    Toto sú neoficiálne cvičné otázky, nie oficiálna banka otázok.
+  </footer>
+</main>
+
+<script>
+const QUESTIONS = [
+  {
+    id: "colreg-12",
+    subject: "COLREG",
+    q: "Dve plachetnice sa k sebe blížia a hrozí zrážka. Kto komu uvoľní cestu? (pravidlo 12)",
+    a: `
+      <ul>
+        <li><b>Vietor z rôznych bokov:</b> plachetnica s vetrom z <b>ľavého boku</b> uvoľní cestu plachetnici s vetrom z pravého boku.</li>
+        <li><b>Vietor z rovnakého boku:</b> <b>návetrná</b> plachetnica uvoľní cestu závetrnej.</li>
+        <li><b>Nevie určiť:</b> ak plachetnica s vetrom z ľavého boku vidí inú plachetnicu na návetrí a nevie zistiť, z ktorého boku má vietor, uvoľní jej cestu.</li>
+        <li><b>Návetrná strana</b> je strana opačná k tej, na ktorej je nesená hlavná plachta.</li>
+      </ul>
+      <h3>Výnimky (body navyše)</h3>
+      <ul>
+        <li>Ak jedna <b>predchádza</b> druhú, predchádzajúca uhýba vždy, aj keď je plachetnica (pravidlo 13).</li>
+        <li>Plachetnica uvoľňuje cestu lodi neovládateľnej, lodi s obmedzenou manévrovacou schopnosťou a lodi loviacej ryby (pravidlo 18).</li>
+        <li>V úzkej plavebnej dráhe nesmie brániť lodiam, ktoré môžu plávať iba v nej (pravidlo 9).</li>
+        <li>Plachetnica idúca pod motorom je <b>loď so strojným pohonom</b>. Cez deň nesie <b>kužeľ špičkou dole</b>.</li>
+      </ul>`
+  },
+  {
+    id: "nav-deklinacia",
+    subject: "Navigácia",
+    q: "Vysvetlite deklináciu a deviáciu a prepočítajte kompasový kurz na skutočný.",
+    a: `
+      <ul>
+        <li><b>Deklinácia (variation):</b> uhol medzi zemepisným a magnetickým severom. Závisí od miesta a mení sa v čase. Na mape je udaná hodnota, rok a ročná zmena.</li>
+        <li><b>Deviácia:</b> odchýlka kompasu spôsobená železom a elektrikou na lodi. Mení sa s kurzom lode, číta sa z <b>deviačnej tabuľky</b>.</li>
+        <li><b>Poradie kurzov:</b> KK (kompasový) → MK (magnetický) → ZK (zemepisný / skutočný).</li>
+        <li><b>Pravidlo:</b> z kompasového na skutočný sa <b>východné (E) pripočítava, západné (W) odpočítava</b>. Pomôcka: <i>CADET – Compass ADd East = True</i>.</li>
+      </ul>
+      <h3>Príklad</h3>
+      <ul class="calc">
+        <li>Mapa: 4°30'E (2015), ročná zmena +8'E. Za 11 rokov: 11 × 8' = 88' ≈ 1°28'. V roku 2026 je deklinácia ≈ 6°E.</li>
+        <li>KK 090°, deviácia +2° (E): MK = 092°, ZK = 092 + 6 = 098°.</li>
+        <li>Opačne: chcem ZK 200°, deklinácia 6°E, deviácia −3° (W): MK = 200 − 6 = 194°, KK = 194 + 3 = 197°.</li>
+      </ul>
+      <div class="tip">Komisár môže doplniť snos vetrom: vietor z pravoboku ťa tlačí doľava, kurz treba korigovať proti vetru.</div>`
+  },
+  {
+    id: "meteo-bora-jugo",
+    subject: "Meteorológia",
+    q: "Charakterizujte bóru a jugo. Ako sa na ne pripraviť?",
+    a: `
+      <h3>Bóra</h3>
+      <ul>
+        <li>Studený, suchý, <b>nárazový padavý vietor zo severovýchodu (NE)</b>, padá z Dinárskych hôr k moru.</li>
+        <li>Vzniká, keď je nad vnútrozemím studený vzduch a vysoký tlak a nad Jadranom nižší tlak.</li>
+        <li>Nárazy môžu presiahnuť 50 kn. Najsilnejšia pod horskými sedlami: Senj, Velebitský kanál, Rijeka, Makarska.</li>
+        <li><b>Znamenia:</b> oblačná „čiapka“ na hrebeňoch hôr, jasná obloha, náhly nástup.</li>
+        <li>Na mori krátke strmé vlny a pena.</li>
+        <li><b>Úkryt:</b> pri pobreží pevniny (na návetrí), kde vlny nemajú dráhu na rozbeh. Dostatok reťaze, prípadne dve kotvy.</li>
+      </ul>
+      <h3>Jugo</h3>
+      <ul>
+        <li>Teplý, vlhký vietor z <b>juhovýchodu (SE)</b>.</li>
+        <li>Pozvoľný nástup, <b>klesajúci tlak</b>, zamračené, dážď, horšia dohľadnosť.</li>
+        <li><b>Vysoké dlhé vlny</b> (dlhý fetch cez celý Jadran). Trvá 2–3 dni aj viac.</li>
+        <li>Často pred prechodom tlakovej níže. Po nej môže prísť bóra, s otočením vetra treba rátať pri výbere kotviska.</li>
+      </ul>`
+  }
+];
+
+const STORE_KEY = "vnjc-progress";
+const progress = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+const state = { subject: "Všetko", index: 0, revealed: false, order: [] };
+
+const $ = (id) => document.getElementById(id);
+const subjects = ["Všetko", ...new Set(QUESTIONS.map((q) => q.subject))];
+
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); }
+
+function buildOrder() {
+  let list = QUESTIONS.filter((q) => state.subject === "Všetko" || q.subject === state.subject);
+  if ($("onlyUnknown").checked) list = list.filter((q) => progress[q.id] !== "known");
+  if ($("shuffle").checked) {
+    list = [...list];
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+  }
+  state.order = list;
+  state.index = 0;
+  state.revealed = false;
+}
+
+function renderFilters() {
+  $("filters").innerHTML = "";
+  for (const s of subjects) {
+    const b = document.createElement("button");
+    b.className = "chip" + (s === state.subject ? " active" : "");
+    const count = s === "Všetko" ? QUESTIONS.length : QUESTIONS.filter((q) => q.subject === s).length;
+    b.textContent = `${s} (${count})`;
+    b.onclick = () => { state.subject = s; buildOrder(); render(); };
+    $("filters").appendChild(b);
+  }
+}
+
+function render() {
+  renderFilters();
+  const known = QUESTIONS.filter((q) => progress[q.id] === "known").length;
+  $("progress").textContent = `viem ${known} / ${QUESTIONS.length}`;
+
+  const view = $("view");
+  if (!state.order.length) {
+    view.innerHTML = `<div class="card empty">Žiadne otázky na zobrazenie. Všetko vieš, alebo vypni filter.</div>`;
+    return;
+  }
+  const q = state.order[state.index];
+  const st = progress[q.id];
+  const statusHtml = st === "known" ? `<span class="status known">✓ viem</span>`
+    : st === "unknown" ? `<span class="status unknown">✗ zopakovať</span>` : "";
+
+  view.innerHTML = `
+    <div class="card">
+      <div class="meta">
+        <span class="subject">${q.subject}</span>
+        <span>${statusHtml} &nbsp; ${state.index + 1} / ${state.order.length}</span>
+      </div>
+      <p class="question">${q.q}</p>
+      ${state.revealed ? `<div class="answer">${q.a}</div>` : ""}
+      <div class="actions">
+        ${state.revealed
+          ? `<button class="btn ok" id="markKnown">Vedel som</button>
+             <button class="btn bad" id="markUnknown">Nevedel som</button>`
+          : `<button class="btn primary" id="reveal">Ukáž odpoveď</button>`}
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn" id="prev" ${state.index === 0 ? "disabled" : ""}>← Predošlá</button>
+      <button class="btn" id="next" ${state.index >= state.order.length - 1 ? "disabled" : ""}>Ďalšia →</button>
+    </div>`;
+
+  if (state.revealed) {
+    $("markKnown").onclick = () => mark(q, "known");
+    $("markUnknown").onclick = () => mark(q, "unknown");
+  } else {
+    $("reveal").onclick = () => { state.revealed = true; render(); };
+  }
+  $("prev").onclick = () => go(-1);
+  $("next").onclick = () => go(1);
+}
+
+function mark(q, value) {
+  progress[q.id] = value;
+  save();
+  if (state.index < state.order.length - 1) go(1); else render();
+}
+
+function go(step) {
+  const i = state.index + step;
+  if (i < 0 || i >= state.order.length) return;
+  state.index = i;
+  state.revealed = false;
+  render();
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") go(1);
+  else if (e.key === "ArrowLeft") go(-1);
+  else if (e.key === " " && !state.revealed && state.order.length) {
+    e.preventDefault(); state.revealed = true; render();
+  }
+});
+$("onlyUnknown").onchange = () => { buildOrder(); render(); };
+$("shuffle").onchange = () => { buildOrder(); render(); };
+$("reset").onclick = () => {
+  for (const k of Object.keys(progress)) delete progress[k];
+  save(); buildOrder(); render();
+};
+
+buildOrder();
+render();
+</script>
+</body>
+</html>
