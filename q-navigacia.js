@@ -16,6 +16,42 @@ window.QUESTIONS.push(
   </ul>`
 },
 {
+  id: "nav-suradnice", s: "navigacia", t: "Zem",
+  q: "Ako sa prevádzajú súradnice medzi tvarmi D,M,S (stupne, minúty, sekundy), D,M (stupne a desatinné minúty) a D (desatinné stupne)?",
+  a: `
+  <ul>
+    <li><b>1° = 60'</b> a <b>1' = 60"</b>, rovnako ako pri čase (1,5 h = 1 h 30 min, nie 1 h 50 min).</li>
+    <li><b>Do menšej jednotky</b> (D na D,M, D,M na D,M,S): desatinnú časť <b>vynásobiť 60</b>.</li>
+    <li><b>Do väčšej jednotky</b> (D,M,S na D,M, D,M na D): menšiu jednotku <b>vydeliť 60</b> a pripočítať. Sekundy priamo na stupne: <b>vydeliť 3600</b>.</li>
+    <li><b>Pozor na desatinnú čiarku</b>: 09,5' nie je 09' 05". Číslo za čiarkou sú desatiny minúty, nie sekundy.</li>
+    <li><b>Kontrola</b>: 50° 09,5' nie je 50,095°. Desatinná časť stupňa je vždy menšia, než bolo číslo minút (9,5' je menej ako 1/6 stupňa).</li>
+  </ul>
+  <h3>D,M na D,M,S</h3>
+  <ul class="calc">
+    <li>N50° 09,5' → 0,5' × 60 = 30" → <b>N50° 09' 30"</b></li>
+    <li>E015° 02,4' → 0,4' × 60 = 24" → <b>E015° 02' 24"</b></li>
+  </ul>
+  <h3>D,M,S na D,M</h3>
+  <ul class="calc">
+    <li>N50° 09' 30" → 30 / 60 = 0,5' → <b>N50° 09,5'</b></li>
+    <li>E015° 02' 24" → 24 / 60 = 0,4' → <b>E015° 02,4'</b></li>
+  </ul>
+  <h3>D,M na D</h3>
+  <ul class="calc">
+    <li>N50° 09,5' → 9,5 / 60 = 0,158° → <b>N50,158°</b></li>
+    <li>E015° 02,4' → 2,4 / 60 = 0,04° → <b>E015,04°</b></li>
+  </ul>
+  <h3>D,M,S na D</h3>
+  <ul class="calc">
+    <li>N50° 09' 30" → 50 + 9/60 + 30/3600 = 50 + 0,15 + 0,0083 → <b>N50,158°</b></li>
+  </ul>
+  <h3>D na D,M</h3>
+  <ul class="calc">
+    <li>N50,25° → 0,25 × 60 = 15' → <b>N50° 15'</b></li>
+    <li>N50,158° → 0,158 × 60 = 9,48' ≈ <b>N50° 09,5'</b></li>
+  </ul>`
+},
+{
   id: "nav-jednotky", s: "navigacia", t: "Jednotky a smery",
   q: "Vzdialenosti v navigácii, jednotka rýchlosti, meranie rýchlosti a hĺbky, kruhový a rumbový systém smerov.",
   a: `
