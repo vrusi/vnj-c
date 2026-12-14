@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigačný trojuholník</title>
+<meta name="claude:search" content="Interaktívny navigačný trojuholník s uhlomerom na námornej mape. Trojuholník sa dá ťahať, posúvať po čiare a otáčať, a pri nulovom bode na poludníku ukáže, čo sa číta na stupnici. Dve cvičenia: zmerať kurz čiary a nastaviť zadaný kurz.">
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1b26);--ink:light-dark(#10212e,#e6eef4);--mute:light-dark(#4d6070,#9fb2c1);--band:light-dark(#0f2f47,#081520);--line:light-dark(#d5dee5,#26384a);--acc:light-dark(#c4007a,#ff5cb8);--soft:light-dark(#eef5fa,#14293a);--ok:light-dark(#1d7a46,#5fd393);--bad:light-dark(#b3402e,#ff8a75)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff;padding:22px 16px 16px}
+header div,main{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.05;margin:0 0 6px}
+header a.back{color:#c8d8e4;display:inline-block;min-height:44px;line-height:44px;margin-top:-10px}
+header p{margin:0;color:#c8d8e4;max-width:70ch}
+main{padding:16px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+svg{width:100%;height:auto;display:block;border-radius:8px;touch-action:none;user-select:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:8px;border:2px solid var(--acc);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true],button.pri{background:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.rot{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.rot button{min-width:52px;padding:0 8px}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px}
+input[type=number]{font:inherit;font-size:16px;width:110px;min-height:44px;padding:0 10px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+label.chk{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+label.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.box{background:var(--soft);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.box h2{font-size:18px;margin:0 0 6px}
+.big{font-size:30px;font-weight:700;line-height:1.1;color:var(--acc)}
+.msg{font-weight:600;margin-top:8px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+ol{padding-left:20px;margin:6px 0 0}li{margin-bottom:4px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mute{color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header><div>
+  <a class="back" href="index.html">← späť na otázky</a>
+  <h1>Nulový bod na poludník, číslo odčítaš tam, kde ho poludník pretne</h1>
+  <p>Trojuholník chyť a ťahaj. Otáčaš ho fialovým úchytom v rohu alebo tlačidlami. Keď je nulový bod na poludníku (zvislá čiara), ukáže sa, čo čítaš na stupnici.</p>
+</div></header>
+<main>
+  <div>
+    <div class="tabs" role="group" aria-label="Cvičenie">
+      <button type="button" id="m-meas" data-m="meas">1. Zmeraj kurz čiary</button>
+      <button type="button" id="m-draw" data-m="draw">2. Nastav kurz</button>
+      <button type="button" id="m-free" data-m="free">Voľne</button>
+    </div>
+    <svg id="map" viewBox="0 0 900 600" role="img" aria-label="Námorná mapa s poludníkmi a rovnobežkami a navigačným trojuholníkom s uhlomerom."></svg>
+    <div class="rot" role="group" aria-label="Otáčanie">
+      <button type="button" data-r="-10">−10°</button><button type="button" data-r="-1">−1°</button>
+      <button type="button" data-r="1">+1°</button><button type="button" data-r="10">+10°</button>
+      <label class="chk"><input type="checkbox" id="slide"> posúvať len po smere prepony</label>
+    </div>
+    <input type="range" id="ang" min="0" max="359" step="1" value="0" aria-label="Natočenie trojuholníka">
+  </div>
+  <aside>
+    <div class="box" id="task"></div>
+    <div class="box">
+      <h2>Na stupnici čítaš</h2>
+      <div class="big" id="read">–</div>
+      <div id="readTxt" class="mute">Nulový bod nie je na poludníku.</div>
+    </div>
+    <div class="box">
+      <h2>Ako na to</h2>
+      <ol id="steps"></ol>
+    </div>
+  </aside>
+</main>
+<script>
+{
+const svg=document.getElementById('map');
+let W,H,MER,PAR,SM=null;
+function layout(){
+  const sm=svg.clientWidth<600;
+  if(sm===SM) return false;
+  SM=sm;
+  if(sm){W=450;H=640;MER=[75,225,375];PAR=[80,240,400,560];}
+  else{W=900;H=600;MER=[75,225,375,525,675,825];PAR=[75,225,375,525];}
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  return true;
+}
+const HL=170,AR=140; /* half hypotenuse, arc radius */
+const st={cx:170,cy:430,th:0,mode:'meas',course:0,A:null,B:null,target:0,done:false};
+const p3=n=>String(((Math.round(n)%360)+360)%360).padStart(3,'0');
+const rad=d=>d*Math.PI/180;
+const dirv=d=>[Math.sin(rad(d)),-Math.cos(rad(d))];
+
+/* static triangle in local coords: hypotenuse on y axis (forward = up), body on +x side */
+function triangle(){
+  let s=`<polygon points="0,${-HL} ${HL},0 0,${HL}" fill="rgba(255,255,255,.78)" stroke="#2b4a63" stroke-width="2"/>`;
+  s+=`<polygon points="44,-60 105,0 44,60" fill="#bfe0f2" fill-opacity=".55" stroke="#2b4a63" stroke-width="1"/>`;
+  for(let a=0;a<=180;a+=2){
+    const big=a%10===0, r1=AR, r2=AR-(big?14:7);
+    const v=[Math.sin(rad(a)),-Math.cos(rad(a))];
+    s+=`<line x1="${(v[0]*r1).toFixed(1)}" y1="${(v[1]*r1).toFixed(1)}" x2="${(v[0]*r2).toFixed(1)}" y2="${(v[1]*r2).toFixed(1)}" stroke="#10212e" stroke-width="${big?1.4:.7}"/>`;
+    if(a%20===0&&a>0&&a<180){
+      const o=[v[0]*(AR-26),v[1]*(AR-26)], i=[v[0]*(AR-46),v[1]*(AR-46)];
+      s+=`<text x="${o[0].toFixed(1)}" y="${(o[1]+4).toFixed(1)}" font-size="14" font-weight="700" text-anchor="middle" fill="#10212e">${p3(360-a)}</text>`;
+      s+=`<text x="${i[0].toFixed(1)}" y="${(i[1]+3.5).toFixed(1)}" font-size="12" text-anchor="middle" fill="#9a005f">${p3(180-a)}</text>`;
+    }
+  }
+  s+=`<line x1="-6" y1="${HL-30}" x2="-6" y2="${-HL+24}" stroke="#c4007a" stroke-width="2.5" marker-end="url(#fw)"/>`;
+  s+=`<text x="-12" y="0" font-size="11" fill="#c4007a" text-anchor="middle" transform="rotate(-90 -12 0)">smer plavby</text>`;
+  s+=`<circle r="5" fill="none" stroke="#c4007a" stroke-width="2"/><line x1="-8" x2="8" stroke="#c4007a"/><line y1="-8" y2="8" stroke="#c4007a"/>`;
+  s+=`<circle id="hit" r="5" fill="#c4007a" visibility="hidden"/>`;
+  s+=`<circle id="handle" cx="${HL+2}" cy="0" r="22" fill="#c4007a" fill-opacity=".85" stroke="#fff" stroke-width="2" style="cursor:grab"/>`;
+  s+=`<text x="${HL+2}" y="6" font-size="18" fill="#fff" text-anchor="middle" pointer-events="none">⟳</text>`;
+  return s;
+}
+function base(){
+  let s=`<defs><marker id="fw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c4007a"/></marker></defs>`;
+  s+=`<rect width="${W}" height="${H}" fill="#d6e9f5"/>`;
+  for(const x of MER) s+=`<line class="mer" data-x="${x}" x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#2b4a63" stroke-width="1.2"/>`;
+  for(const y of PAR) s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#2b4a63" stroke-width=".8" opacity=".6"/>`;
+  MER.forEach((x,i)=>{s+=`<text x="${x+4}" y="16" font-size="12" fill="#2b4a63">poludník</text>`});
+  s+=`<text x="${W-8}" y="${H-10}" font-size="13" fill="#2b4a63" text-anchor="end">sever je hore (000°)</text>`;
+  s+=`<g id="course"></g><g id="tri" style="cursor:move">${triangle()}</g>`;
+  s+=`<rect x="8" y="26" width="200" height="34" rx="6" fill="#10212e" fill-opacity=".85"/><text id="ov" x="18" y="49" font-size="17" font-weight="700" fill="#fff">–</text>`;
+  svg.innerHTML=s;
+}
+let tri,hit,handle;
+function build(){
+  base();
+  tri=document.getElementById('tri'); hit=document.getElementById('hit'); handle=document.getElementById('handle');
+  bindTri();
+}
+
+function onMer(){ for(const x of MER) if(Math.abs(st.cx-x)<0.5) return x; return null; }
+function render(){
+  tri.setAttribute('transform',`translate(${st.cx.toFixed(2)} ${st.cy.toFixed(2)}) rotate(${st.th})`);
+  document.getElementById('ang').value=st.th;
+  for(const l of svg.querySelectorAll('.mer')) l.setAttribute('stroke-width', Math.abs(+l.dataset.x-st.cx)<0.5?3:1.2), l.setAttribute('stroke', Math.abs(+l.dataset.x-st.cx)<0.5?'#c4007a':'#2b4a63');
+  const m=onMer(), rd=document.getElementById('read'), rt=document.getElementById('readTxt');
+  const ov=document.getElementById('ov');
+  if(m===null){ ov.textContent='nie je na poludníku'; hit.setAttribute('visibility','hidden'); rd.textContent='–'; rt.textContent='Nulový bod nie je na poludníku. Posuň trojuholník, kým sa poludník nezafarbí.'; }
+  else{
+    let a=((0-st.th)%360+360)%360; if(!(a>0&&a<180)) a=((180-st.th)%360+360)%360;
+    if(a===0||a===180){ ov.textContent='000 / 180'; hit.setAttribute('visibility','hidden'); rd.textContent='–'; rt.textContent='Prepona leží priamo na poludníku: kurz je 000° alebo 180°.'; }
+    else{
+      hit.setAttribute('cx',(Math.sin(rad(a))*AR).toFixed(1)); hit.setAttribute('cy',(-Math.cos(rad(a))*AR).toFixed(1)); hit.setAttribute('visibility','visible');
+      rd.textContent=`${p3(360-a)} / ${p3(180-a)}`; ov.textContent='čítaš: '+rd.textContent;
+      rt.textContent='Poludník pretína stupnicu pri fialovej bodke. Vonkajšie číslo / vnútorné číslo. Vyber to, ktoré sedí so smerom plavby.';
+    }
+  }
+  task();
+}
+/* course line for mode 1 */
+function newCourse(){
+  let c; do{ c=Math.floor(Math.random()*360);}while(c%90<12||c%90>78);
+  st.course=c; const v=dirv(c), P=[W/2,H/2], L=SM?170:200;
+  st.A=[P[0]-v[0]*L,P[1]-v[1]*L]; st.B=[P[0]+v[0]*L,P[1]+v[1]*L];
+  document.getElementById('course').innerHTML=`<line x1="${st.A[0]}" y1="${st.A[1]}" x2="${st.B[0]}" y2="${st.B[1]}" stroke="#10212e" stroke-width="3"/>`+
+   [['A',st.A],['B',st.B]].map(([t,p])=>`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#10212e"/><text x="${p[0]+10}" y="${p[1]-10}" font-size="20" font-weight="700" fill="#10212e">${t}</text>`).join('');
+  st.cx=SM?110:150;st.cy=H-150;st.th=0;st.done=false;
+}
+function newTarget(){
+  let t; do{ t=Math.floor(Math.random()*36)*10;}while(t%90===0);
+  st.target=t; document.getElementById('course').innerHTML='';
+  st.cx=MER[1];st.cy=H/2;st.th=0;st.done=false;
+}
+const STEPS={
+  meas:['Ťahaj trojuholník a prilož preponu (dlhú stranu) na čiaru A–B. Tlačidlom „Zarovnaj na čiaru“ to spravíš naraz.','Zapni „posúvať len po smere prepony“ a posúvaj trojuholník po čiare, kým nulový bod nepríde na poludník.','Odčítaj číslo pri fialovej bodke. Plavíš sa z A do B: vyber číslo, ktoré tomu smeru zodpovedá.'],
+  draw:['Nulový bod je na poludníku. Nechaj ho tam.','Otáčaj trojuholník, kým poludník neprejde zadaným číslom na stupnici.','Skontroluj, či šípka „smer plavby“ ukazuje tým smerom. Ak nie, máš správnu čiaru, ale opačný smer.'],
+  free:['Ťahaj trojuholník a otáčaj ním.','Keď je nulový bod na poludníku, vpravo vidíš obe čísla zo stupnice.','Smer šípky je skutočný kurz prepony. Porovnaj, ktoré z dvoch čísel mu zodpovedá.']
+};
+function task(){
+  const el=document.getElementById('task');
+  if(st.mode==='meas'){
+    if(!el.querySelector('#ans')){
+      el.innerHTML=`<h2>Aký kurz má čiara z A do B?</h2><div class="row"><button type="button" id="align">Zarovnaj na čiaru</button><button type="button" id="nw">Nová čiara</button></div><div class="row" style="margin-top:8px"><input type="number" id="ans" min="0" max="359" inputmode="numeric" aria-label="Kurz v stupňoch" placeholder="kurz °"><button type="button" class="pri" id="chk">Skontroluj</button></div><div id="fb" class="msg"></div>`;
+      el.querySelector('#align').onclick=()=>{ const v=dirv(st.course); st.th=st.course; st.cx=st.A[0]+v[0]*60; st.cy=st.A[1]+v[1]*60; document.getElementById('slide').checked=true; render(); };
+      el.querySelector('#nw').onclick=()=>{ newCourse(); el.innerHTML=''; render(); };
+      el.querySelector('#chk').onclick=()=>{
+        const v=+el.querySelector('#ans').value, fb=el.querySelector('#fb'), c=st.course;
+        const d=x=>Math.min(Math.abs(x-c)%360,360-Math.abs(x-c)%360);
+        if(el.querySelector('#ans').value==='') { fb.className='msg bad'; fb.textContent='Najprv napíš kurz.'; return; }
+        if(d(v)<=1){ fb.className='msg ok'; fb.textContent=`Správne, kurz z A do B je ${p3(c)}°.`; }
+        else if(d((v+180)%360)<=1){ fb.className='msg bad'; fb.textContent=`To je opačný smer (z B do A). Z A do B je to ${p3(c)}°: druhé číslo na stupnici.`; }
+        else { fb.className='msg bad'; fb.textContent='Nesedí. Je prepona presne na čiare a nulový bod na poludníku?'; }
+      };
+    }
+  } else if(st.mode==='draw'){
+    let msg='',cls='msg';
+    const m=onMer();
+    if(m!==null){
+      if(st.th===st.target){cls='msg ok';msg=`Presne tak. Prepona ide v kurze ${p3(st.target)}° a šípka ukazuje správnym smerom. Teraz by si ju druhým trojuholníkom rovnobežne posunula k svojej polohe.`;}
+      else if(st.th===(st.target+180)%360){cls='msg bad';msg=`Čiara je správna, ale šípka ukazuje ${p3(st.th)}°, teda opačne. Otoč o 180° alebo pri kreslení plav k druhému koncu.`;}
+    } else msg='Vráť nulový bod na poludník.';
+    el.innerHTML=`<h2>Nastav kurz <span class="big" style="font-size:inherit">${p3(st.target)}°</span></h2><div class="row"><button type="button" id="nt">Iný kurz</button></div><div class="${cls}">${msg}</div>`;
+    el.querySelector('#nt').onclick=()=>{ newTarget(); render(); };
+  } else {
+    el.innerHTML=`<h2>Voľný režim</h2><div>Šípka „smer plavby“ ukazuje kurz <b>${p3(st.th)}°</b>.</div>`;
+  }
+  document.getElementById('steps').innerHTML=STEPS[st.mode].map(t=>`<li>${t}</li>`).join('');
+}
+function setMode(m){
+  st.mode=m; document.getElementById('task').innerHTML='';
+  for(const b of document.querySelectorAll('.tabs button')) b.setAttribute('aria-pressed',String(b.dataset.m===m));
+  document.getElementById('slide').checked=false;
+  if(m==='meas') newCourse(); else if(m==='draw') newTarget(); else {document.getElementById('course').innerHTML='';st.cx=MER[1];st.cy=H/2;}
+  render();
+}
+/* snapping */
+function snap(){
+  const slide=document.getElementById('slide').checked;
+  for(const x of MER){
+    if(Math.abs(st.cx-x)<9){
+      if(slide){ const v=dirv(st.th); if(Math.abs(v[0])>0.05){ const t=(x-st.cx)/v[0]; st.cx=x; st.cy+=v[1]*t; } }
+      else st.cx=x;
+      break;
+    }
+  }
+  st.cx=Math.max(0,Math.min(W,st.cx)); st.cy=Math.max(0,Math.min(H,st.cy));
+}
+/* dragging */
+const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
+let drag=null;
+function bindTri(){
+tri.addEventListener('pointerdown',e=>{
+  const p=pt(e); tri.setPointerCapture(e.pointerId);
+  drag={rot:e.target===handle,x:p.x,y:p.y,cx:st.cx,cy:st.cy};
+  e.preventDefault();
+});
+tri.addEventListener('pointermove',e=>{
+  if(!drag) return; const p=pt(e);
+  if(drag.rot){
+    const a=Math.atan2(p.x-st.cx,-(p.y-st.cy))*180/Math.PI;
+    st.th=((Math.round(a-90))%360+360)%360;
+  } else {
+    let dx=p.x-drag.x, dy=p.y-drag.y;
+    if(document.getElementById('slide').checked){ const v=dirv(st.th); const k=dx*v[0]+dy*v[1]; dx=v[0]*k; dy=v[1]*k; }
+    st.cx=drag.cx+dx; st.cy=drag.cy+dy;
+  }
+  snap(); render();
+});
+const end=()=>{drag=null;};
+tri.addEventListener('pointerup',end); tri.addEventListener('pointercancel',end);
+}
+for(const b of document.querySelectorAll('[data-r]')) b.addEventListener('click',()=>{st.th=((st.th+ +b.dataset.r)%360+360)%360; snap(); render();});
+document.getElementById('ang').addEventListener('input',e=>{st.th=+e.target.value; snap(); render();});
+for(const b of document.querySelectorAll('.tabs button')) b.addEventListener('click',()=>setMode(b.dataset.m));
+layout(); build(); setMode('meas');
+new ResizeObserver(()=>{ if(layout()){ build(); setMode(st.mode); } }).observe(svg);
+}
+</script>
+</body>
+</html>

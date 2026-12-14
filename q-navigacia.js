@@ -346,7 +346,7 @@ window.QUESTIONS.push(
   a: `
   <h3>Práca na mape</h3>
   <ul>
-    <li><b>Pomôcky</b>: paralelné pravítko alebo navigačné trojuholníky (Breton plotter), kružidlo, mäkká ceruzka, guma.</li>
+    <li><b>Pomôcky</b>: paralelné pravítko alebo navigačné trojuholníky (Breton plotter), kružidlo, mäkká ceruzka, guma. <a href="trojuholnik.html">Vyskúšaj si navigačný trojuholník interaktívne.</a></li>
     <li><b>Vzdialenosť</b> sa meria na <b>bočnom (šírkovom) okraji mapy</b> v úrovni meranej oblasti. 1' šírky = 1 NM. Nikdy nie na stupnici dĺžky (hore a dole).</li>
     <li><b>Značky</b>: poloha z pozorovania krúžok s bodkou a časom, DR čiarka na kurze, EP trojuholník, waypoint štvorec. Kurz vodou má jednu šípku, kurz nad dnom dve, prúd tri.</li>
     <li>Kurzy sa vynášajú ako skutočné (od zemepisného severu).</li>
