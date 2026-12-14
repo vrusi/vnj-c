@@ -22,9 +22,15 @@
     margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
-  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  main { max-width: 780px; margin: 0 auto; padding: 24px 16px 64px; }
   header h1 { font-size: 1.5rem; margin: 0 0 4px; }
-  header p { margin: 0 0 20px; color: var(--muted); font-size: .95rem; }
+  header p { margin: 0 0 16px; color: var(--muted); font-size: .95rem; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .tab {
+    background: none; border: none; border-bottom: 3px solid transparent; color: var(--muted);
+    padding: 8px 14px; cursor: pointer; font-size: 1rem; font-weight: 600;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
   .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
   .chip {
     border: 1px solid var(--border); background: var(--card); color: var(--text);
@@ -39,28 +45,39 @@
     background: var(--card); border: 1px solid var(--border); border-radius: 12px;
     padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.05);
   }
-  .meta { display: flex; justify-content: space-between; color: var(--muted); font-size: .85rem; margin-bottom: 8px; }
+  .meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .85rem; margin-bottom: 8px; }
   .subject { color: var(--accent); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
-  .question { font-size: 1.2rem; font-weight: 600; margin: 0 0 16px; }
+  .topic { color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0; }
+  .question { font-size: 1.15rem; font-weight: 600; margin: 0 0 16px; }
   .answer { border-top: 1px solid var(--border); padding-top: 12px; }
   .answer h3 { font-size: 1rem; margin: 16px 0 6px; }
-  .answer ul { margin: 6px 0; padding-left: 22px; }
+  .answer ul, .answer ol { margin: 6px 0; padding-left: 22px; }
   .answer li { margin: 3px 0; }
   .tip { background: var(--accent-soft); border-radius: 8px; padding: 10px 12px; margin-top: 14px; font-size: .95rem; }
-  .calc { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92rem; }
+  .calc { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9rem; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
   button.btn {
     border: 1px solid var(--border); background: var(--card); color: var(--text);
     padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: .95rem;
   }
+  button.btn:disabled { opacity: .4; cursor: default; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
   button.bad { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
   .nav { display: flex; justify-content: space-between; margin-top: 14px; }
-  .status { font-size: .85rem; }
   .status.known { color: var(--ok); }
   .status.unknown { color: var(--bad); }
   .empty { text-align: center; color: var(--muted); padding: 40px 0; }
+  .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-bottom: 14px; }
+  .bar > div { height: 100%; background: var(--accent); }
+  table.results { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  table.results td, table.results th { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.results td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pass { color: var(--ok); font-weight: 600; }
+  .fail { color: var(--bad); font-weight: 600; }
+  .verdict { font-size: 1.3rem; font-weight: 700; margin: 8px 0 4px; }
+  .missed { margin-top: 16px; }
+  .missed li { margin: 4px 0; }
   footer { margin-top: 32px; color: var(--muted); font-size: .8rem; }
   footer a { color: var(--accent); }
 </style>
@@ -69,202 +86,312 @@
 <main>
   <header>
     <h1>Velitel námořní jachty C – cvičné otázky</h1>
-    <p>Ústna skúška: z každého predmetu 5 otázok, na úspech treba väčšinu správne. Odpoveď si povedz nahlas a až potom ju odkry.</p>
+    <p>Odpoveď si najprv povedz nahlas a až potom ju odkry. Na skúške je okrem navigačného príkladu všetko ústne.</p>
   </header>
 
-  <div class="filters" id="filters"></div>
-  <div class="toolbar">
-    <label><input type="checkbox" id="onlyUnknown"> len tie, čo ešte neviem</label>
-    <label><input type="checkbox" id="shuffle"> zamiešať</label>
-    <span class="spacer"></span>
-    <span id="progress"></span>
-    <button class="linkbtn" id="reset">vymazať pokrok</button>
+  <div class="tabs">
+    <button class="tab" data-mode="learn">Učenie</button>
+    <button class="tab" data-mode="exam">Skúška nanečisto</button>
   </div>
 
-  <div id="view"></div>
+  <section id="learn">
+    <div class="filters" id="filters"></div>
+    <div class="toolbar">
+      <label><input type="checkbox" id="onlyUnknown"> len tie, čo ešte neviem</label>
+      <label><input type="checkbox" id="shuffle"> zamiešať</label>
+      <span class="spacer"></span>
+      <span id="progress"></span>
+      <button class="linkbtn" id="reset">vymazať pokrok</button>
+    </div>
+    <div id="view"></div>
+  </section>
+
+  <section id="exam" hidden>
+    <div id="examView"></div>
+  </section>
 
   <footer>
     Sylabus podľa <a href="https://md.gov.cz/getattachment/Dokumenty/Namorni-urad-CR/Velitele-namornich-jachet-(prukazy-zpusobilosti)/Jachtari/Doporuceni_pro_vycvik_k_ziskani_odborne_zpusobilosti.pdf.aspx?lang=cs-CZ">Doporučení pro výcvik (Námořní úřad ČR)</a>,
-    formát skúšky podľa <a href="https://www.zakonyprolidi.cz/cs/2000-315">vyhlášky 315/2000 Sb.</a>
-    Toto sú neoficiálne cvičné otázky, nie oficiálna banka otázok.
+    formát skúšky podľa <a href="https://www.zakonyprolidi.cz/cs/2000-315">vyhlášky 315/2000 Sb.</a>, právne odpovede podľa
+    <a href="https://www.zakonyprolidi.cz/cs/2000-61">zákona 61/2000 Sb.</a>
+    Neoficiálne cvičné otázky, nie oficiálna banka otázok. Ak niečo nesedí s tým, čo učila škola, platí škola a predpis.
   </footer>
 </main>
 
+<script src="q-pravo.js"></script>
+<script src="q-nauka.js"></script>
+<script src="q-navigacia.js"></script>
+<script src="q-meteo.js"></script>
+<script src="q-anglictina.js"></script>
+<script src="q-pomoc.js"></script>
 <script>
-const QUESTIONS = [
-  {
-    id: "colreg-12",
-    subject: "COLREG",
-    q: "Dve plachetnice sa k sebe blížia a hrozí zrážka. Kto komu uvoľní cestu? (pravidlo 12)",
-    a: `
-      <ul>
-        <li><b>Vietor z rôznych bokov:</b> plachetnica s vetrom z <b>ľavého boku</b> uvoľní cestu plachetnici s vetrom z pravého boku.</li>
-        <li><b>Vietor z rovnakého boku:</b> <b>návetrná</b> plachetnica uvoľní cestu závetrnej.</li>
-        <li><b>Nevie určiť:</b> ak plachetnica s vetrom z ľavého boku vidí inú plachetnicu na návetrí a nevie zistiť, z ktorého boku má vietor, uvoľní jej cestu.</li>
-        <li><b>Návetrná strana</b> je strana opačná k tej, na ktorej je nesená hlavná plachta.</li>
-      </ul>
-      <h3>Výnimky (body navyše)</h3>
-      <ul>
-        <li>Ak jedna <b>predchádza</b> druhú, predchádzajúca uhýba vždy, aj keď je plachetnica (pravidlo 13).</li>
-        <li>Plachetnica uvoľňuje cestu lodi neovládateľnej, lodi s obmedzenou manévrovacou schopnosťou a lodi loviacej ryby (pravidlo 18).</li>
-        <li>V úzkej plavebnej dráhe nesmie brániť lodiam, ktoré môžu plávať iba v nej (pravidlo 9).</li>
-        <li>Plachetnica idúca pod motorom je <b>loď so strojným pohonom</b>. Cez deň nesie <b>kužeľ špičkou dole</b>.</li>
-      </ul>`
-  },
-  {
-    id: "nav-deklinacia",
-    subject: "Navigácia",
-    q: "Vysvetlite deklináciu a deviáciu a prepočítajte kompasový kurz na skutočný.",
-    a: `
-      <ul>
-        <li><b>Deklinácia (variation):</b> uhol medzi zemepisným a magnetickým severom. Závisí od miesta a mení sa v čase. Na mape je udaná hodnota, rok a ročná zmena.</li>
-        <li><b>Deviácia:</b> odchýlka kompasu spôsobená železom a elektrikou na lodi. Mení sa s kurzom lode, číta sa z <b>deviačnej tabuľky</b>.</li>
-        <li><b>Poradie kurzov:</b> KK (kompasový) → MK (magnetický) → ZK (zemepisný / skutočný).</li>
-        <li><b>Pravidlo:</b> z kompasového na skutočný sa <b>východné (E) pripočítava, západné (W) odpočítava</b>. Pomôcka: <i>CADET – Compass ADd East = True</i>.</li>
-      </ul>
-      <h3>Príklad</h3>
-      <ul class="calc">
-        <li>Mapa: 4°30'E (2015), ročná zmena +8'E. Za 11 rokov: 11 × 8' = 88' ≈ 1°28'. V roku 2026 je deklinácia ≈ 6°E.</li>
-        <li>KK 090°, deviácia +2° (E): MK = 092°, ZK = 092 + 6 = 098°.</li>
-        <li>Opačne: chcem ZK 200°, deklinácia 6°E, deviácia −3° (W): MK = 200 − 6 = 194°, KK = 194 + 3 = 197°.</li>
-      </ul>
-      <div class="tip">Komisár môže doplniť snos vetrom: vietor z pravoboku ťa tlačí doľava, kurz treba korigovať proti vetru.</div>`
-  },
-  {
-    id: "meteo-bora-jugo",
-    subject: "Meteorológia",
-    q: "Charakterizujte bóru a jugo. Ako sa na ne pripraviť?",
-    a: `
-      <h3>Bóra</h3>
-      <ul>
-        <li>Studený, suchý, <b>nárazový padavý vietor zo severovýchodu (NE)</b>, padá z Dinárskych hôr k moru.</li>
-        <li>Vzniká, keď je nad vnútrozemím studený vzduch a vysoký tlak a nad Jadranom nižší tlak.</li>
-        <li>Nárazy môžu presiahnuť 50 kn. Najsilnejšia pod horskými sedlami: Senj, Velebitský kanál, Rijeka, Makarska.</li>
-        <li><b>Znamenia:</b> oblačná „čiapka“ na hrebeňoch hôr, jasná obloha, náhly nástup.</li>
-        <li>Na mori krátke strmé vlny a pena.</li>
-        <li><b>Úkryt:</b> pri pobreží pevniny (na návetrí), kde vlny nemajú dráhu na rozbeh. Dostatok reťaze, prípadne dve kotvy.</li>
-      </ul>
-      <h3>Jugo</h3>
-      <ul>
-        <li>Teplý, vlhký vietor z <b>juhovýchodu (SE)</b>.</li>
-        <li>Pozvoľný nástup, <b>klesajúci tlak</b>, zamračené, dážď, horšia dohľadnosť.</li>
-        <li><b>Vysoké dlhé vlny</b> (dlhý fetch cez celý Jadran). Trvá 2–3 dni aj viac.</li>
-        <li>Často pred prechodom tlakovej níže. Po nej môže prísť bóra, s otočením vetra treba rátať pri výbere kotviska.</li>
-      </ul>`
-  }
+const SUBJECTS = [
+  { key: "pravo", name: "Právo a COLREG" },
+  { key: "nauka", name: "Plavebná náuka" },
+  { key: "navigacia", name: "Navigácia" },
+  { key: "meteo", name: "Meteorológia" },
+  { key: "anglictina", name: "Angličtina" },
+  { key: "pomoc", name: "Prvá pomoc" },
 ];
+const SUBJECT_NAME = Object.fromEntries(SUBJECTS.map((s) => [s.key, s.name]));
+const QUESTIONS = window.QUESTIONS;
+const QUESTIONS_PER_SUBJECT = 5;
+const PASS_MIN = 3;
 
 const STORE_KEY = "vnjc-progress";
 const progress = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-const state = { subject: "Všetko", index: 0, revealed: false, order: [] };
-
+const save = () => localStorage.setItem(STORE_KEY, JSON.stringify(progress));
 const $ = (id) => document.getElementById(id);
-const subjects = ["Všetko", ...new Set(QUESTIONS.map((q) => q.subject))];
 
-function save() { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); }
+function shuffled(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function metaHtml(q, right) {
+  return `<div class="meta">
+    <span class="subject">${SUBJECT_NAME[q.s]} <span class="topic">· ${q.t}${q.type === "priklad" ? " (písomná časť)" : ""}</span></span>
+    <span>${right}</span>
+  </div>`;
+}
+
+/* ---------- Modes ---------- */
+function setMode(mode) {
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.mode === mode));
+  $("learn").hidden = mode !== "learn";
+  $("exam").hidden = mode !== "exam";
+  location.hash = mode === "exam" ? "skuska" : "";
+  if (mode === "exam") renderExam(); else renderLearn();
+}
+document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => setMode(t.dataset.mode)));
+
+/* ---------- Learn mode ---------- */
+const learn = { subject: "all", index: 0, revealed: false, order: [] };
 
 function buildOrder() {
-  let list = QUESTIONS.filter((q) => state.subject === "Všetko" || q.subject === state.subject);
+  let list = QUESTIONS.filter((q) => learn.subject === "all" || q.s === learn.subject);
   if ($("onlyUnknown").checked) list = list.filter((q) => progress[q.id] !== "known");
-  if ($("shuffle").checked) {
-    list = [...list];
-    for (let i = list.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-  }
-  state.order = list;
-  state.index = 0;
-  state.revealed = false;
+  if ($("shuffle").checked) list = shuffled(list);
+  learn.order = list;
+  learn.index = 0;
+  learn.revealed = false;
 }
 
 function renderFilters() {
-  $("filters").innerHTML = "";
-  for (const s of subjects) {
+  const box = $("filters");
+  box.innerHTML = "";
+  const entries = [{ key: "all", name: "Všetko" }, ...SUBJECTS];
+  for (const s of entries) {
+    const count = s.key === "all" ? QUESTIONS.length : QUESTIONS.filter((q) => q.s === s.key).length;
     const b = document.createElement("button");
-    b.className = "chip" + (s === state.subject ? " active" : "");
-    const count = s === "Všetko" ? QUESTIONS.length : QUESTIONS.filter((q) => q.subject === s).length;
-    b.textContent = `${s} (${count})`;
-    b.onclick = () => { state.subject = s; buildOrder(); render(); };
-    $("filters").appendChild(b);
+    b.className = "chip" + (s.key === learn.subject ? " active" : "");
+    b.textContent = `${s.name} (${count})`;
+    b.onclick = () => { learn.subject = s.key; buildOrder(); renderLearn(); };
+    box.appendChild(b);
   }
 }
 
-function render() {
+function renderLearn() {
   renderFilters();
   const known = QUESTIONS.filter((q) => progress[q.id] === "known").length;
   $("progress").textContent = `viem ${known} / ${QUESTIONS.length}`;
 
   const view = $("view");
-  if (!state.order.length) {
+  if (!learn.order.length) {
     view.innerHTML = `<div class="card empty">Žiadne otázky na zobrazenie. Všetko vieš, alebo vypni filter.</div>`;
     return;
   }
-  const q = state.order[state.index];
+  const q = learn.order[learn.index];
   const st = progress[q.id];
-  const statusHtml = st === "known" ? `<span class="status known">✓ viem</span>`
-    : st === "unknown" ? `<span class="status unknown">✗ zopakovať</span>` : "";
+  const status = st === "known" ? `<span class="status known">✓ viem</span> · `
+    : st === "unknown" ? `<span class="status unknown">✗ zopakovať</span> · ` : "";
 
   view.innerHTML = `
     <div class="card">
-      <div class="meta">
-        <span class="subject">${q.subject}</span>
-        <span>${statusHtml} &nbsp; ${state.index + 1} / ${state.order.length}</span>
-      </div>
+      ${metaHtml(q, `${status}${learn.index + 1} / ${learn.order.length}`)}
       <p class="question">${q.q}</p>
-      ${state.revealed ? `<div class="answer">${q.a}</div>` : ""}
+      ${learn.revealed ? `<div class="answer">${q.a}</div>` : ""}
       <div class="actions">
-        ${state.revealed
+        ${learn.revealed
           ? `<button class="btn ok" id="markKnown">Vedel som</button>
              <button class="btn bad" id="markUnknown">Nevedel som</button>`
           : `<button class="btn primary" id="reveal">Ukáž odpoveď</button>`}
       </div>
     </div>
     <div class="nav">
-      <button class="btn" id="prev" ${state.index === 0 ? "disabled" : ""}>← Predošlá</button>
-      <button class="btn" id="next" ${state.index >= state.order.length - 1 ? "disabled" : ""}>Ďalšia →</button>
+      <button class="btn" id="prev" ${learn.index === 0 ? "disabled" : ""}>← Predošlá</button>
+      <button class="btn" id="next" ${learn.index >= learn.order.length - 1 ? "disabled" : ""}>Ďalšia →</button>
     </div>`;
 
-  if (state.revealed) {
-    $("markKnown").onclick = () => mark(q, "known");
-    $("markUnknown").onclick = () => mark(q, "unknown");
+  if (learn.revealed) {
+    $("markKnown").onclick = () => markLearn(q, "known");
+    $("markUnknown").onclick = () => markLearn(q, "unknown");
   } else {
-    $("reveal").onclick = () => { state.revealed = true; render(); };
+    $("reveal").onclick = () => { learn.revealed = true; renderLearn(); };
   }
-  $("prev").onclick = () => go(-1);
-  $("next").onclick = () => go(1);
+  $("prev").onclick = () => goLearn(-1);
+  $("next").onclick = () => goLearn(1);
 }
 
-function mark(q, value) {
+function markLearn(q, value) {
   progress[q.id] = value;
   save();
-  if (state.index < state.order.length - 1) go(1); else render();
+  if (learn.index < learn.order.length - 1) goLearn(1); else renderLearn();
 }
 
-function go(step) {
-  const i = state.index + step;
-  if (i < 0 || i >= state.order.length) return;
-  state.index = i;
-  state.revealed = false;
-  render();
+function goLearn(step) {
+  const i = learn.index + step;
+  if (i < 0 || i >= learn.order.length) return;
+  learn.index = i;
+  learn.revealed = false;
+  renderLearn();
+  window.scrollTo({ top: 0 });
 }
 
-document.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowRight") go(1);
-  else if (e.key === "ArrowLeft") go(-1);
-  else if (e.key === " " && !state.revealed && state.order.length) {
-    e.preventDefault(); state.revealed = true; render();
-  }
-});
-$("onlyUnknown").onchange = () => { buildOrder(); render(); };
-$("shuffle").onchange = () => { buildOrder(); render(); };
+$("onlyUnknown").onchange = () => { buildOrder(); renderLearn(); };
+$("shuffle").onchange = () => { buildOrder(); renderLearn(); };
 $("reset").onclick = () => {
   for (const k of Object.keys(progress)) delete progress[k];
-  save(); buildOrder(); render();
+  save(); buildOrder(); renderLearn();
 };
 
+/* ---------- Exam mode ---------- */
+let exam = null; // { items: [{q, section}], index, revealed, scores: {id: 0|1} }
+
+function newExam() {
+  const items = [];
+  const examples = QUESTIONS.filter((q) => q.type === "priklad");
+  if (examples.length) items.push({ q: shuffled(examples)[0], section: "written" });
+  for (const s of SUBJECTS) {
+    const pool = QUESTIONS.filter((q) => q.s === s.key && q.type !== "priklad");
+    for (const q of shuffled(pool).slice(0, QUESTIONS_PER_SUBJECT)) items.push({ q, section: s.key });
+  }
+  exam = { items, index: -1, revealed: false, scores: {} };
+}
+
+function renderExam() {
+  const view = $("examView");
+  if (!exam || exam.index === -1) {
+    view.innerHTML = `
+      <div class="card">
+        <p class="question">Skúška nanečisto</p>
+        <p>Prebehne ako skutočná teoretická skúška podľa vyhlášky 315/2000 Sb.:</p>
+        <ol>
+          <li><b>Písomná navigačná úloha</b> (na skúške max. 1 hodina). Ak ju nezvládneš, na ústnu časť z navigácie by ťa nepustili.</li>
+          <li><b>Ústna časť</b>: zo všetkých 6 predmetov po <b>5 náhodných otázok</b> (spolu 30).</li>
+        </ol>
+        <p>Pri každej otázke odpovedz nahlas, odkry odpoveď a poctivo sa ohodnoť: <b>1 bod</b> za správnu odpoveď, <b>0</b> za nesprávnu.
+        Predmet zvládneš pri <b>aspoň ${PASS_MIN} z ${QUESTIONS_PER_SUBJECT}</b>. Skúšku spravíš iba vtedy, keď zvládneš <b>všetky predmety</b>.</p>
+        <div class="actions"><button class="btn primary" id="startExam">Začať skúšku</button></div>
+      </div>`;
+    $("startExam").onclick = () => { newExam(); exam.index = 0; renderExam(); };
+    return;
+  }
+  if (exam.index >= exam.items.length) return renderResults();
+
+  const { q, section } = exam.items[exam.index];
+  const sectionLabel = section === "written" ? "Písomná časť" : `Ústna časť · ${SUBJECT_NAME[section]}`;
+  const pct = Math.round((exam.index / exam.items.length) * 100);
+
+  view.innerHTML = `
+    <div class="bar"><div style="width:${pct}%"></div></div>
+    <div class="card">
+      ${metaHtml(q, `${sectionLabel} · ${exam.index + 1} / ${exam.items.length}`)}
+      <p class="question">${q.q}</p>
+      ${exam.revealed ? `<div class="answer">${q.a}</div>` : ""}
+      <div class="actions">
+        ${exam.revealed
+          ? `<button class="btn ok" id="score1">Vedel som (1 b)</button>
+             <button class="btn bad" id="score0">Nevedel som (0 b)</button>`
+          : `<button class="btn primary" id="revealExam">Ukáž odpoveď</button>`}
+      </div>
+    </div>
+    <div class="nav">
+      <button class="linkbtn" id="quitExam">ukončiť skúšku</button>
+    </div>`;
+
+  if (exam.revealed) {
+    $("score1").onclick = () => scoreExam(q, 1);
+    $("score0").onclick = () => scoreExam(q, 0);
+  } else {
+    $("revealExam").onclick = () => { exam.revealed = true; renderExam(); };
+  }
+  $("quitExam").onclick = () => { exam = null; renderExam(); };
+}
+
+function scoreExam(q, points) {
+  exam.scores[q.id] = points;
+  progress[q.id] = points ? "known" : "unknown";
+  save();
+  exam.index++;
+  exam.revealed = false;
+  renderExam();
+  window.scrollTo({ top: 0 });
+}
+
+function renderResults() {
+  const written = exam.items.find((i) => i.section === "written");
+  const writtenOk = !written || exam.scores[written.q.id] === 1;
+  const rows = SUBJECTS.map((s) => {
+    const items = exam.items.filter((i) => i.section === s.key);
+    const points = items.reduce((sum, i) => sum + (exam.scores[i.q.id] || 0), 0);
+    let ok = points >= PASS_MIN;
+    let note = "";
+    if (s.key === "navigacia" && !writtenOk) { ok = false; note = " (písomná úloha neúspešná)"; }
+    return { s, points, total: items.length, ok, note };
+  });
+  const allOk = rows.every((r) => r.ok);
+  const missed = exam.items.filter((i) => exam.scores[i.q.id] === 0);
+
+  $("examView").innerHTML = `
+    <div class="card">
+      <p class="verdict ${allOk ? "pass" : "fail"}">${allOk ? "VYHOVEL – skúšku by si spravil(a) ✓" : "NEVYHOVEL – zatiaľ by to nevyšlo"}</p>
+      <table class="results">
+        <tr><th>Predmet</th><th class="num">Body</th><th>Výsledok</th></tr>
+        ${written ? `<tr><td>Písomná navigačná úloha</td><td class="num">${writtenOk ? 1 : 0} / 1</td>
+          <td class="${writtenOk ? "pass" : "fail"}">${writtenOk ? "vyhovel" : "nevyhovel"}</td></tr>` : ""}
+        ${rows.map((r) => `<tr><td>${r.s.name}</td><td class="num">${r.points} / ${r.total}</td>
+          <td class="${r.ok ? "pass" : "fail"}">${r.ok ? "vyhovel" : "nevyhovel"}${r.note}</td></tr>`).join("")}
+      </table>
+      ${missed.length ? `<div class="missed"><b>Na zopakovanie (${missed.length}):</b><ul>
+        ${missed.map((i) => `<li>${SUBJECT_NAME[i.q.s]}: ${i.q.q}</li>`).join("")}</ul>
+        <p>Tieto otázky sú v režime Učenie označené ako „zopakovať“. Zapni tam filter „len tie, čo ešte neviem“.</p></div>` : ""}
+      <div class="actions">
+        <button class="btn primary" id="again">Nová skúška</button>
+        <button class="btn" id="toLearn">Ísť na učenie</button>
+      </div>
+    </div>`;
+  $("again").onclick = () => { newExam(); exam.index = 0; renderExam(); };
+  $("toLearn").onclick = () => {
+    $("onlyUnknown").checked = true;
+    learn.subject = "all";
+    buildOrder();
+    setMode("learn");
+  };
+}
+
+/* ---------- Keyboard ---------- */
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  const inExam = !$("exam").hidden;
+  if (inExam) {
+    if (!exam || exam.index < 0 || exam.index >= exam.items.length) return;
+    if (e.key === " " && !exam.revealed) { e.preventDefault(); exam.revealed = true; renderExam(); }
+    return;
+  }
+  if (e.key === "ArrowRight") goLearn(1);
+  else if (e.key === "ArrowLeft") goLearn(-1);
+  else if (e.key === " " && !learn.revealed && learn.order.length) {
+    e.preventDefault(); learn.revealed = true; renderLearn();
+  }
+});
+
 buildOrder();
-render();
+setMode(location.hash === "#skuska" ? "exam" : "learn");
 </script>
 </body>
 </html>
