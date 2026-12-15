@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VNJ C – postup navigačného príkladu</title>
+<meta name="claude:search" content="Trenažér na učenie postupu riešenia písomného navigačného príkladu na námornej mape: 20 krokov, opakovanie z pamäti, skladanie správneho poradia, tréning schodov korekcie kurzu (deviácia, variácia, snos, prúd) a tri príklady krok za krokom s kontrolou výsledkov a náčrtom mapy. Svetlý aj tmavý vzhľad, ovláda sa na mobile.">
+<style>
+:root{color-scheme:light dark;
+  --bg:#f4f6f8;--card:#fff;--text:#1b2733;--muted:#5d6b78;--accent:#1f5f99;--accent-soft:#e3edf7;
+  --ok:#2e7d4f;--ok-soft:#e2f2e8;--bad:#b3402e;--bad-soft:#f8e5e1;--border:#d9e0e6;--warn:#8a5a00;--warn-soft:#fbf0d9;--gold:#f2d98a;--goldb:#9b7b1c;--goldt:#2a2105}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#10161c;--card:#19222b;--text:#e3e9ee;--muted:#93a1ad;--accent:#6aa8e0;--accent-soft:#1d3247;
+  --ok:#6cc391;--ok-soft:#1a3426;--bad:#e58a78;--bad-soft:#3a211c;--border:#2b3641;--warn:#e8c06a;--warn-soft:#352b12;--gold:#3a3114;--goldb:#8a7330;--goldt:#f1e3b0}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:820px;margin:0 auto;padding:20px 14px 64px}
+h1{font-size:1.45rem;line-height:1.2;margin:0 0 4px}
+.sub{margin:0 0 14px;color:var(--muted);font-size:.95rem}
+h2{font-size:1.15rem;margin:0 0 8px}
+h3{font-size:1rem;margin:14px 0 6px}
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:1px solid var(--border);margin-bottom:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;background:none;border:none;border-bottom:3px solid transparent;color:var(--muted);padding:10px 13px;min-height:44px;cursor:pointer;font:inherit;font-weight:600;font-size:.95rem}
+.tab[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.muted{color:var(--muted)}
+button,input,select{font:inherit}
+button.btn{border:1px solid var(--border);background:var(--card);color:var(--text);padding:0 16px;min-height:44px;border-radius:8px;cursor:pointer;font-size:.95rem}
+button.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.btn.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+button.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible,.step:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{border:1px solid var(--border);background:var(--card);color:var(--text);padding:0 13px;min-height:40px;border-radius:999px;cursor:pointer;font-size:.9rem}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* postup */
+.gold{background:var(--gold);border:2px solid var(--goldb);color:var(--goldt);border-radius:6px;padding:10px 12px;margin-bottom:14px}
+.phase{margin-bottom:14px}
+.phase-h{display:flex;gap:8px;align-items:baseline;font-weight:700;margin:0 0 6px}
+.phase-h .pl{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:inline-grid;place-items:center;font-size:.85rem}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:8px;padding:3px 0}
+.steps .n{flex:none;width:1.9em;text-align:right;font-weight:700}
+.steps .res{font-weight:700}
+.tip{background:var(--accent-soft);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:.93rem}
+.warn{background:var(--warn-soft);color:var(--text);border-left:4px solid var(--warn);border-radius:6px;padding:10px 12px;font-size:.93rem;margin-top:8px}
+.chain{display:grid;grid-template-columns:1fr auto 1fr;gap:6px 8px;align-items:center;max-width:560px;margin:8px auto}
+.chain .box{grid-column:2;text-align:center;font-weight:700;padding:6px 18px;border:2px solid var(--accent);border-radius:8px;background:var(--accent-soft)}
+.chain .box small{display:block;font-weight:400;color:var(--muted);font-size:.72rem}
+.chain .op{grid-column:1/4;display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;font-size:.85rem}
+.chain .op .l{text-align:right}.chain .op .r{text-align:left}
+.chain .op .m{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700}
+.chain .head{font-weight:700;color:var(--accent);font-size:.8rem;text-transform:uppercase;letter-spacing:.03em}
+.chain .head.l{text-align:right}
+.calc{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88rem;background:var(--accent-soft);border-radius:8px;padding:8px 10px;margin:6px 0;overflow-x:auto;white-space:pre-wrap}
+
+/* pamäť */
+.step{display:flex;gap:8px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;background:var(--card);cursor:pointer;min-height:44px;align-items:flex-start}
+.step .n{flex:none;width:1.9em;font-weight:700;color:var(--accent);text-align:right}
+.step .t.hid{color:var(--muted)}
+.step.open{border-color:var(--accent);background:var(--accent-soft)}
+.phase-label{font-size:.8rem;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.03em;margin:14px 0 6px}
+
+/* poradie */
+.pick{display:flex;flex-direction:column;gap:8px}
+.pick button{text-align:left;border:1px solid var(--border);background:var(--card);color:var(--text);padding:10px 12px;border-radius:8px;cursor:pointer;min-height:44px;font-size:.95rem}
+.pick button:disabled{opacity:.35}
+.picked{list-style:none;margin:0 0 14px;padding:0}
+.picked li{display:flex;gap:8px;padding:6px 10px;border-radius:8px;background:var(--ok-soft);border:1px solid var(--ok);margin-bottom:5px;font-size:.93rem}
+.picked .n{flex:none;font-weight:700;color:var(--ok);width:1.9em;text-align:right}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .25s;border-color:var(--bad)!important;background:var(--bad-soft)!important}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+
+/* schody */
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 108px 28px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)}
+.srow:last-child{border:none}
+.srow .slab{font-size:.93rem}
+.srow .sval{text-align:right;font-variant-numeric:tabular-nums;padding-right:10px}
+.srow.given{background:var(--accent-soft);border-radius:6px;padding-left:8px}
+.srow input{width:100%;min-height:44px;padding:0 10px;border:2px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font-size:1rem;text-align:right}
+.srow input.ok{border-color:var(--ok);background:var(--ok-soft)}
+.srow input.bad{border-color:var(--bad);background:var(--bad-soft)}
+.srow .st{font-weight:700;text-align:center}
+.srow .st.ok{color:var(--ok)}.srow .st.bad{color:var(--bad)}
+.msg{margin-top:10px;font-weight:600}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.hint{margin-top:8px;font-size:.9rem;color:var(--muted)}
+.task{font-size:1.05rem;font-weight:600;margin:0 0 10px}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--accent);font-size:.93rem;min-height:36px;display:flex;align-items:center}
+.dtab{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+table.dev{border-collapse:collapse;width:100%;font-size:.78rem;font-variant-numeric:tabular-nums}
+table.dev th,table.dev td{border:1px solid var(--border);padding:1px 3px;text-align:center}
+table.dev th{background:var(--accent-soft)}
+.score{float:right;font-size:.85rem;color:var(--muted)}
+
+/* príklady */
+.zadanie dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:8px 0;font-size:.93rem}
+.zadanie dt{color:var(--muted)}.zadanie dd{margin:0}
+.plot{width:100%;height:auto;display:block;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+.plot text{fill:var(--text);font-family:inherit}
+.sticky{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 0 8px}
+.res-final{background:var(--ok-soft);border:2px solid var(--ok);border-radius:10px;padding:12px 14px}
+.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.inline input{width:120px;min-height:44px;padding:0 10px;border:2px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font-size:1rem;text-align:right}
+.inline input.ok{border-color:var(--ok);background:var(--ok-soft)}.inline input.bad{border-color:var(--bad);background:var(--bad-soft)}
+footer{margin-top:28px;font-size:.8rem;color:var(--muted)}
+[hidden]{display:none!important}
+
+.mapbox{position:relative;height:clamp(230px,40vh,420px);overflow:hidden;border:1px solid var(--border);border-radius:10px;background:#e9e3d3;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.mapbox:active{cursor:grabbing}
+.mapbox .world{position:absolute;inset:0}
+.mapbox img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;width:2370px;height:1650px;pointer-events:none}
+.mapbox .ovl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mlab{font-size:12px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round;font-family:inherit}
+.readout{font:600 .82rem/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:5px 8px;margin-top:5px;overflow-x:auto;white-space:nowrap}
+.mapbar{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+button.btn.sm{min-height:36px;padding:0 11px;font-size:.85rem}
+button.btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.sub{border-top:1px dashed var(--border);padding-top:10px;margin-top:12px}
+.sub p{margin:0 0 6px}
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 8px;margin:0 -2px}
+.tri{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:10px}.tri ul{margin:0;padding-left:18px;font-size:.93rem;flex:1;min-width:200px}.tri svg{flex:none;max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<main>
+  <a href="index.html" style="display:inline-block;min-height:44px;line-height:44px;color:var(--accent)">← späť na otázky</a>
+  <h1>Navigačný príklad: postup krok za krokom</h1>
+  <p class="sub">Podľa skripta NÁMOŘNÍ KURZ C, kapitola 1.19 a príklady 1.20. Postup sa dá naučiť ako básnička, ak ho opakuješ nahlas a nie len čítaš.</p>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="panel"></div>
+
+  <footer>Výsledky v mape vychádzajú ±1–2° a ±0,3 NM podľa presnosti nanesenia, preto aplikácia pripúšťa malú toleranciu. Je to učebná pomôcka, nie navigačný nástroj.</footer>
+</main>
+
+<script>
+/* ===================== DÁTA ===================== */
+const DEV=[-15,-18,-20,-22,-24,-24,-22,-20,-17,-14,-11,-8,-4,-1,2,5,8,11,13,16,19,22,23,23,22,20,18,16,13,10,6,2,-1,-5,-8,-12];
+const WIND={N:0,NNE:22.5,NE:45,ENE:67.5,E:90,ESE:112.5,SE:135,SSE:157.5,S:180,SSW:202.5,SW:225,WSW:247.5,W:270,WNW:292.5,NW:315,NNW:337.5};
+const norm=a=>((a%360)+360)%360;
+const angDiff=(a,b)=>{const d=norm(a-b);return d>180?d-360:d};
+const rnd=x=>Math.sign(x)*Math.round(Math.abs(x));
+const pad=(n,l=2)=>String(n).padStart(l,'0');
+const fs=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0';
+const f3=n=>pad(norm(n),3)+'°';
+const hm=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+const num=s=>{const v=parseFloat(String(s).trim().replace(/[−–]/g,'-').replace(',','.'));return v};
+function parseHM(s){s=String(s).trim().replace('.',':').replace(/\s/g,'');let m=s.match(/^(\d{1,2}):(\d{1,2})$/)||s.match(/^(\d{1,2})(\d{2})$/);return m?(+m[1])*60+(+m[2]):NaN}
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rand(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const PHASES=[
+ {k:'A',name:'Zadanie a opravy',steps:[1,2,3],tip:'Variáciu rátaš <b>raz</b> a platí pre celý príklad: ročná zmena × počet rokov od roku na mape, potom E = +, W = −, zaokrúhli na celé stupne. Ručný náměrový kompas nemá deviáciu, preto <b>Nd = Nk + var</b> a nič iné.'},
+ {k:'B',name:'Poloha z náměrov (PP1)',steps:[4,5,6],tip:'Majáky nájdeš podľa súradníc. Náměr Nd je smer <u>od lode k objektu</u>, preto z objektu vynášaš <b>Nd ± 180°</b> (smer k lodi). Priesečník dvoch čiar je PP1 v čase T1.'},
+ {k:'C',name:'Prvý kurz do mapy (schody dolu)',steps:[7,8,9],tip:'Kk1 dostaneš zo zadania. Idem po schodoch <b>dolu</b>: Kk → Km → Kz → Kv → Kd, v každom kroku <b>pripočítam</b> hodnotu aj s jej znamienkom (dev z tabuľky, var, snos, prúd). Pri snose rozhoduje, z ktorej strany fúka vietor.'},
+ {k:'D',name:'Plavba do T2 (PP2)',steps:[10,11],tip:'<b>d = v × t(min) / 60</b>. Čas plavby zo zadania premeň na minúty (13:15 → 14:15 je 60 min, 10:30 → 12:00 je 90 min). Napríklad 7 kn, 75 min: 7 × 75 / 60 = 8,75 NM. <br><b>Pravidlo 6 minút:</b> za 6 minút preplávaš desatinu rýchlosti, pri 7 kn je to 0,7 NM. Odmeriaj ju na <u>šírkovej</u> stupnici (1′ šírky = 1 NM), nie na dĺžkovej.'},
+ {k:'E',name:'Kurz k cieľu v mape (Kd2)',steps:[12,13,14],tip:'Cieľ nájdeš podľa súradníc. Spojnica PP2 → cieľ je trať, jej smer odmeraj uhlomerom alebo trojuholníkom. To je <b>Kd2</b>, teda kurz do mapy.'},
+ {k:'F',name:'Schody hore: Kd2 → Kk2',steps:[15,16,17],tip:'Teraz opačne, <b>hore</b>: od Kd2 <b>odpočítavaš</b>. Snos urči podľa novej prídi (Kd2). Deviáciu nenájdeš podľa Kk (to ešte nepoznáš), ale v stĺpci <b>KM</b> deviačnej tabuľky: nájdeš Km a vedľa je Kk.'},
+ {k:'G',name:'Čas doplutia (T3)',steps:[18,19,20],tip:'<b>t(min) = d / v × 60</b>. Napríklad 13,0 NM pri 7 kn: 13 / 7 × 60 ≈ 111 min = 1 h 51 min. Rátaj rovno v minútach, aby si sa vyhla chybe „1,86 h = 1 h 86 min“. <br><b>Pravidlo 6 minút:</b> pri v kn je 6 minút = v/10 NM (6 kn → 0,6 NM). <b>60 / v:</b> pri 6 kn je 1 minúta presne 0,1 NM. Výsledok pripočítaj k T2.'}
+];
+const STEPS={1:'Přečíst důsledně zadání !!!',2:'Opravit variaci (platí pro celý příklad !)',3:'Opravit náměry (Nd=Nk+(±var), tak získáme Nd1 a Nd2)',4:'Najít naměřené body na pevnině (dle souřadnic)',5:'Vynést náměrové úhly (Nd1 a Nd2) do mapy',6:'Označit průsečík - poloha (PP1) v čase T1',7:'Známe Kk1, neznáme Kd1',8:'Schody DVSP směrem dolů - Kk1 - Kd1 (všude před závorkou +)',9:'Kd1 vyneseme do mapy',10:'Vyneseme uplutou vzdálenost za daný čas',11:'Označíme bod - poloha (PP2) v čase T2',12:'Najdeme na mapě cílový bod (podle souřadnic)',13:'Spojíme bod času T2 s cílovým bodem',14:'Změříme úhel - Kd2',15:'Známe Kd2, neznáme Kk2',16:'Schody DVSP směrem nahoru Kd2 - Kk2 (všude před závorkou -)',17:'Kk2 = 1. výsledek příkladu',18:'Výpočet času doplutí - změříme vzdálenost',19:'Vzdálenost vydělíme rychlostí = čas plavby',20:'Připočteme k času T2 čas plavby = 2. výsledek příkladu'};
+const RESULT_STEPS=[17,20];
+const phaseOf=n=>PHASES.find(p=>p.steps.includes(n));
+
+/* ===================== VÝPOČTOVÉ JADRO ===================== */
+function devAt(kk){kk=norm(kk);const i=Math.floor(kk/10),a=DEV[i],b=DEV[(i+1)%36];return a+(b-a)*(kk-i*10)/10}
+function kkFromKm(km){let best=0,bd=1e9;for(let k=0;k<360;k+=0.05){const d=Math.abs(angDiff(k+devAt(k),km));if(d<bd){bd=d;best=k}}return Math.round(best)%360}
+function snosSign(windFrom,heading){const rel=norm(windFrom-heading);return rel>0&&rel<180?-1:1}
+function windSide(windName,heading){const s=snosSign(WIND[windName],heading);return s>0?'zľava (z ľavoboku) → snos +':'sprava (z pravoboku) → snos −'}
+const ll=(deg,isLat)=>{const d=Math.floor(deg),m=(deg-d)*60;return (isLat?'N ':'E ')+pad(d,isLat?2:3)+'°'+pad(m.toFixed(1),4)+'′'};
+
+const mkEx=(o)=>Object.assign({},o,{hours:(o.t2-o.t1)/60});
+const fl=la=>'N '+(la>=60?'51°'+pad((la-60).toFixed(1),4):'50°'+pad(la.toFixed(1),4)).replace('.',',')+'′';
+const fo=lo=>'E '+(lo>=60?'002°'+pad((lo-60).toFixed(1),4):'001°'+pad(lo.toFixed(1),4)).replace('.',',')+'′';
+const M=(n,sym,la,lo,nk)=>({n,sym,lat:50+la/60,lon:1+lo/60,nk,txt:fl(la)+' '+fo(lo)});
+const TG=(n,la,lo,note)=>({n,lat:50+la/60,lon:1+lo/60,txt:fl(la)+' '+fo(lo),note});
+const EX=[
+ mkEx({id:1,name:'Dover 1',year:2003,varTxt:'5°40′E (1996), zmena 8′W',varYear:1996,varMin:340,varChg:-8,
+  marks:[M('maják Cap Gris-Nez','★',52.1,35,43),M('Belfry Audresselles','+',49.4,36,124)],
+  kk1:20,wind:'SW',drf1:5,v:7,t1:13*60+15,t2:14*60+15,target:TG('prístav Dover',66.7,19.8),drf2:10,
+  zad:'Plavba kurzom Kk = 020° pri vetre SW, snos 5°, v = 7 kn. V 14:15 zmena kurzu do prístavu Dover (medzi svetlá Fl a Oc), snos 10°.',
+  book:{vr:5,Nd:[48,129],Kd1:10,Kd2:313,Kk2:287,T3:16*60+7,D:13.0}}),
+ mkEx({id:2,name:'Bassure de Baas',year:2016,varTxt:'3°10′E (2010), zmena 5′E',varYear:2010,varMin:190,varChg:5,
+  marks:[M('maják Walde','★',59.5,55,120),M('maják Racon','★',57.0,46.6,193)],
+  kk1:208,wind:'N',drf1:10,v:7,t1:12*60,t2:14*60,target:TG('Bassure de Baas (sev. kardinálny znak)',48.4,33.3),drf2:0,
+  zad:'Plavba kurzom Kk = 208° pri vetre N, snos 10°, v = 7 kn. Po dvoch hodinách zmena kurzu na severný kardinálny znak, snos 0°.',
+  book:{vr:4,Nd:[124,197],Kd1:224,Kd2:187,Kk2:172,T3:14*60+31}}),
+ mkEx({id:3,name:'Cap Gris-Nez',year:2016,varTxt:'3°15′W (2011), zmena 7′E',varYear:2011,varMin:-195,varChg:7,
+  marks:[M('vjazd do prístavu Dover','·',66.7,20,332),M('maják Folkestone','★',64.5,12,276)],
+  kk1:183,wind:'SSE',drf1:15,v:5,t1:10*60,t2:12*60,target:TG('maják Cap Gris-Nez',52.0,35.0),drf2:15,
+  zad:'Plavba kurzom Kk = 183° pri vetre SSE, snos 15°, v = 5 kn. Po dvoch hodinách zmena kurzu na maják Cap Gris-Nez, snos sa nemení. Folkestone je mimo mapy.',
+  book:{vr:-3,Nd:[329,273],Kd1:208,Kd2:104,Kk2:124,T3:14*60+42}}),
+ mkEx({id:4,name:'Dover 2',year:2016,varTxt:'3°23′W (2011), zmena 7′W',varYear:2011,varMin:-203,varChg:-7,
+  marks:[M('maják Cap Gris-Nez','★',52.1,35,177),M('Belfry (42)','+',52.0,38,143)],
+  kk1:50,wind:'N',drf1:20,v:5,t1:12*60,t2:13*60,target:TG('prístav Dover',66.7,19.8),drf2:20,
+  zad:'Plavba kurzom Kk = 050° pri vetre N, snos 20°, v = 5 kn. O 13:00 zmena kurzu do prístavu Dover (medzi svetlá Fl a Oc), snos sa nezmenil.',
+  book:{vr:-4,Kd1:42,Kd2:303,Kk2:332,T3:16*60+6}}),
+ mkEx({id:5,name:'Calais',year:2003,varTxt:'6°45′W (1995), zmena 6′E',varYear:1995,varMin:-405,varChg:6,
+  marks:[M('maják Cap Gris-Nez','★',52.1,35,210),M('Belfry (42)','+',52.0,38,157)],
+  kk1:50,wind:'E',drf1:10,v:7,t1:10*60+30,t2:12*60,target:TG('vjazd do Calais (medzi svetlá Fl(2)R 6s a Iso G 3s)',58.3,50.6,'Súradnice cieľa nie sú v zadaní. Sú odčítané z mapy.'),drf2:10,
+  zad:'Plavba kurzom Kk = 050° pri vetre E, snos 10°, v = 7 kn. O 12:00 zmena kurzu do prístavu Calais, medzi svetlá na konci vlnolamu, snos sa nezmenil.',
+  book:{vr:-6,Nd:[204,151],Kk2:128,T3:13*60+18}}),
+ mkEx({id:6,name:'Sandettie (vzorový)',year:2003,varTxt:'5°35′W (1997), zmena 7′E',varYear:1997,varMin:-335,varChg:7,
+  marks:[M('maják Walde','★',59.6,55,113),M('kaplnka Bleriot-Plage','+',57.5,49.7,197)],
+  kk1:50,wind:'N',drf1:10,v:6,t1:6*60+30,t2:7*60+30,target:TG('majáková loď Sandettie',69.3,47.2),drf2:10,
+  zad:'Plavba kurzom Kk = 050° pri vetre N, snos 10°, v = 6 kn. O 07:30 zmena kurzu k majákovej lodi Sandettie, snos sa nezmenil. Je to príklad, ktorý skriptá riešia vzorovo v kapitole 1.21.',
+  book:{vr:-5,Nd:[108,192],Kd1:31,Kd2:305,Kk2:321,T3:8*60+35,D:6.5}}),
+ mkEx({id:7,name:'Boulogne',year:2016,varTxt:'3°10′E (2010), zmena 5′E',varYear:2010,varMin:190,varChg:5,
+  marks:[M('maják Walde','★',59.5,55,120),M('maják Racon','★',57.0,46.6,193)],
+  kk1:208,wind:'N',drf1:10,v:7,t1:12*60,t2:14*60,target:TG('stanovište lodivoda pred Boulogne',44.8,30.4,'Cieľ je mimo mapy, súradnice si vyneseš na papier pri dolnom okraji.'),drf2:10,
+  zad:'Rovnaký začiatok ako príklad 2, ale po dvoch hodinách zmena kurzu na stanovište lodivoda pred Boulogne, snos sa nezmenil (10°).',
+  book:{vr:4,Nd:[124,197],Kk2:188,T3:15*60+4}}),
+ mkEx({id:8,name:'Varne',year:2020,varTxt:'3°15′W (2017), zmena 8′E',varYear:2017,varMin:-195,varChg:8,
+  marks:[M('maják Cap Gris-Nez','★',52.1,35,196),M('Sangatte Befry (27)','+',56.6,44.8,105)],
+  kk1:213,wind:'W',drf1:10,v:5,t1:10*60,t2:11*60,target:TG('majáková loď Varne',61.2,24.0),drf2:10,
+  zad:'Plavba kurzom Kk = 213° pri vetre W, snos 10°, v = 5 kn. Po hodine zmena kurzu k majákovej lodi Varne, snos sa nezmenil.',
+  book:{vr:-3,Nd:[193,102],Kd1:222,Kd2:326,Kk2:320,T3:12*60+46}}),
+ mkEx({id:9,name:'Ruytingen',year:2019,varTxt:'6°44′E (2011), zmena 8′E',varYear:2011,varMin:404,varChg:8,
+  marks:[M('maják Walde','★',59.6,55,220),M('bója Fl(5)Y.12s','+',60.6,61.0,125)],
+  kk1:255,wind:'SSW',drf1:10,v:5,t1:16*60+30,t2:18*60,target:TG('laterálna bója Ruytingen NW',69.1,57.4),drf2:5,
+  zad:'Plavba kurzom Kk = 255° pri vetre SSW, snos 10°, v = 5 kn. Po hodine a pol (18:00) zmena kurzu k laterálnej bóji Ruytingen NW, snos 5°.',
+  book:{vr:8,Nd:[228,133],Kd1:292,Kd2:53,Kk2:70,T3:19*60+29,D:7.4}})
+];
+EX.forEach(e=>{e.ref={lat:e.marks[0].lat,lon:e.marks[0].lon}});
+
+
+function solve(ex){
+ const n=ex.year-ex.varYear,varMin=ex.varMin+n*ex.varChg,vr=rnd(varMin/60);
+ const Nd=ex.marks.map(m=>norm(m.nk+vr));
+ const k=Math.cos((ex.marks[0].lat+ex.marks[1].lat)/2*Math.PI/180);
+ const P=m=>({x:(m.lon-ex.ref.lon)*60*k,y:(m.lat-ex.ref.lat)*60});
+ const L=ex.marks.map(P),R=d=>d*Math.PI/180;
+ const u=Nd.map(d=>({x:Math.sin(R(d+180)),y:Math.cos(R(d+180))}));
+ const det=-u[0].x*u[1].y+u[1].x*u[0].y,bx=L[1].x-L[0].x,by=L[1].y-L[0].y;
+ const t1=(-bx*u[1].y+u[1].x*by)/det;
+ const PP1={x:L[0].x+t1*u[0].x,y:L[0].y+t1*u[0].y};
+ const dev1=rnd(devAt(ex.kk1)),Km1=norm(ex.kk1+dev1),Kz1=norm(Km1+vr);
+ const s1=snosSign(WIND[ex.wind],Kz1)*ex.drf1,Kd1=norm(Kz1+s1);
+ const dist1=ex.v*ex.hours;
+ const PP2={x:PP1.x+dist1*Math.sin(R(Kd1)),y:PP1.y+dist1*Math.cos(R(Kd1))};
+ const T=P(ex.target),dx=T.x-PP2.x,dy=T.y-PP2.y;
+ const Kd2=Math.round(norm(Math.atan2(dx,dy)*180/Math.PI)),D=Math.hypot(dx,dy);
+ const s2=snosSign(WIND[ex.wind],Kd2)*ex.drf2;
+ const Kz2=norm(Kd2-s2),Km2=norm(Kz2-vr),Kk2=kkFromKm(Km2),dev2=rnd(angDiff(Km2,Kk2));
+ const Dm=Math.round(D*10)/10,dur=Math.round(Dm/ex.v*60);
+ return {n,varMin,vr,Nd,L,PP1,PP2,T,dev1,Km1,Kz1,s1,Kd1,dist1,Kd2,D:Dm,s2,Kz2,Km2,Kk2,dev2,dur,T3:ex.t2+dur,k};
+}
+const toLL=(ex,p,k)=>({lat:ex.ref.lat+p.y/60,lon:ex.ref.lon+p.x/(60*k)});
+
+/* ===================== POMOCNÉ UI ===================== */
+function h(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k==='html')e.innerHTML=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v)}kids.flat().forEach(c=>{if(c!=null)e.append(c.nodeType?c:document.createTextNode(c))});return e}
+
+function devTable(){
+ const wrap=h('details',{});wrap.append(h('summary',{},'Deviačná tabuľka (plachetnica Bravo)'));
+ const g=h('div',{class:'dtab'});
+ for(let c=0;c<3;c++){const t=h('table',{class:'dev'});t.append(h('tr',{html:'<th>KK</th><th>dev.</th><th>KM</th>'}));
+  for(let i=c*12;i<c*12+12;i++){const kk=i*10;t.append(h('tr',{html:`<td>${pad(kk,3)}°</td><td>${fs(DEV[i])}°</td><td>${pad(norm(kk+DEV[i]),3)}°</td>`}))}
+  g.append(t)}
+ wrap.append(g,h('p',{class:'hint'},'Medzi riadkami interpoluj (po 10° sa dev mení lineárne) a zaokrúhli na celé stupne.'));
+ return wrap;
+}
+
+/* generický „schod“ – riadky s vstupmi a kontrolou */
+function stairs(rows,{onResult}={}){
+ const box=h('div',{});const list=h('div',{});const ins=[];
+ rows.forEach(r=>{
+  const row=h('div',{class:'srow'+(r.given!==undefined?' given':'')});
+  row.append(h('span',{class:'slab',html:r.label}));
+  if(r.given!==undefined){row.append(h('b',{class:'sval'},r.given),h('span'))}
+  else{const inp=h('input',{type:'text',inputmode:'text',autocomplete:'off',autocapitalize:'off','aria-label':r.aria||r.label.replace(/<[^>]+>/g,'')});
+   const st=h('span',{class:'st','aria-live':'polite'});row.append(inp,st);ins.push({r,inp,st});
+   inp.addEventListener('keydown',e=>{if(e.key==='Enter')check()});}
+  list.append(row)});
+ const msg=h('div',{class:'msg'});const hintBox=h('div',{class:'hint'});
+ const okf=(v,r)=>{if(isNaN(v))return false;const ex=[].concat(r.exp);return ex.some(e=>r.circ?Math.abs(angDiff(v,e))<=r.tol:Math.abs(v-e)<=r.tol)};
+ const showExp=r=>{const e=[].concat(r.exp)[0];return r.circ?String(pad(norm(e),3)):(r.signed?fs(e):String(e))};
+ function check(){let all=true,empty=0;
+  ins.forEach(({r,inp,st})=>{const v=num(inp.value);if(inp.value.trim()===''){empty++;all=false;st.textContent='';inp.className='';return}
+   const ok=okf(v,r);all=all&&ok;inp.className=ok?'ok':'bad';st.textContent=ok?'✓':'✗';st.className='st '+(ok?'ok':'bad')});
+  if(empty){msg.className='msg';msg.textContent='Vyplň všetky políčka.';return}
+  msg.className='msg '+(all?'ok':'bad');msg.textContent=all?'Správne.':'Niečo nesedí. Pozri pomôcku alebo si zobraz riešenie.';
+  if(onResult)onResult(all)}
+ function reveal(){ins.forEach(({r,inp,st})=>{inp.value=showExp(r);inp.className='ok';st.textContent='✓';st.className='st ok'});msg.className='msg';msg.textContent='Zobrazené riešenie.';bR.disabled=true;if(onResult)onResult(true,true)}
+ const hints=rows.filter(r=>r.hint).map(r=>r.hint);
+ const bC=h('button',{class:'btn pri',onclick:check},'Skontrolovať');
+ const bH=h('button',{class:'btn',onclick:()=>{hintBox.innerHTML=hints.join('<br>')}},'Pomôcka');
+ const bR=h('button',{class:'btn',onclick:reveal},'Ukáž riešenie');
+ box.append(list,h('div',{class:'row-actions'},bC,bH,bR),msg,hintBox);
+ return box;
+}
+
+/* ===================== ZÁLOŽKA: POSTUP ===================== */
+function renderPostup(el){
+ el.append(h('div',{class:'card'},h('h2',{},'Zlaté pravidlo'),h('p',{html:'Príklad má <b>dva výsledky</b>: <b>Kk2</b> (kompasový kurz k cieľu, krok 17) a <b>čas doplutia T3</b> (krok 20). Celé je to jedna štafeta: poloha z náměrov → kurz do mapy → nová poloha → kurz k cieľu → späť na kompas → čas.'})));
+ PHASES.forEach(p=>{
+  const c=h('div',{class:'card phase'});
+  c.append(h('div',{class:'phase-h'},h('span',{class:'pl'},p.k),h('span',{},p.name)));
+  const ol=h('ol',{class:'steps'});
+  p.steps.forEach(n=>ol.append(h('li',{},h('span',{class:'n'},n+'.'),h('span',{class:RESULT_STEPS.includes(n)?'res':''},STEPS[n]))));
+  c.append(ol,h('div',{class:'tip',html:p.tip}));
+  if(p.k==='C'||p.k==='F')c.append(chainBlock());
+  if(p.k==='D'||p.k==='G')c.append(triBlock());
+  el.append(c);
+ });
+ el.append(h('div',{class:'card'},h('h2',{},'Čo sa najčastejšie pokazí'),
+  h('ul',{html:
+  '<li>Variácia je pri <b>každom</b> kroku, nielen pri náměroch. Pri náměroch ručným kompasom sa pripočítava len ona, deviácia nie.</li>'+
+  '<li>Smer vynášaš <b>z objektu</b>, takže Nd ± 180°. Z lode by si čiaru viedol opačne.</li>'+
+  '<li>Dolu <b>všade +</b>, hore <b>všade −</b>. Znamienko v zátvorke je vlastné: pri dev = −20° dolu napíšeš Kk + (−20).</li>'+
+  '<li>Snos: vietor z <b>ľavoboku</b> je <b>+</b>, z <b>pravoboku</b> <b>−</b>. Posudzuješ ho podľa kurzu, ktorým loď práve ide.</li>'+
+  '<li>Deviáciu pri ceste hore hľadáš v stĺpci <b>KM</b>, nie KK.</li>'+
+  '<li>Vzdialenosť meraj na šírkovej stupnici. Čas v desatinách hodiny prepočítaj na minúty ×60.</li>'})));
+}
+function triBlock(){
+ const w=h('div',{class:'tri'});
+ w.innerHTML=`<svg viewBox="0 0 220 150" role="img" aria-label="Trojuholník D, S, T" width="220" height="150">
+  <polygon points="110,6 214,144 6,144" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="42" y1="96" x2="178" y2="96" stroke="var(--accent)" stroke-width="2.5"/>
+  <line x1="110" y1="96" x2="110" y2="144" stroke="var(--accent)" stroke-width="2.5"/>
+  <g font-size="34" font-weight="700" text-anchor="middle" fill="var(--text)"><text x="110" y="78">D</text><text x="68" y="131">S</text><text x="152" y="131">T</text></g></svg>
+  <ul><li><b>D</b> = distance (vzdialenosť, NM)</li><li><b>S</b> = speed (rýchlosť, kn)</li><li><b>T</b> = time (čas, <u>v hodinách</u>)</li>
+  <li>zakryješ, čo hľadáš: <b>D = S × T</b>, <b>S = D / T</b>, <b>T = D / S</b></li>
+  <li>1 kn = 1 NM/h, preto čas v minútach vydeľ 60</li></ul>`;
+ return w}
+function chainBlock(){
+ const c=h('div',{class:'chain'});
+ c.append(h('div',{class:'head l'},'dolu (Kk → Kd): +'),h('div'),h('div',{class:'head'},'hore (Kd → Kk): −'));
+ const B=(t,s)=>h('div',{class:'box',html:t+'<small>'+s+'</small>'});
+ const O=(m,l,r)=>h('div',{class:'op'},h('div',{class:'l',html:l}),h('div',{class:'m'},m),h('div',{class:'r',html:r}));
+ c.append(B('Kk','kompasový kurz'),O('D','+ dev. z tabuľky podľa Kk','− dev. z tabuľky, Km hľadaj v stĺpci KM'),
+  B('Km','magnetický'),O('V','+ var (E +, W −)','− var'),
+  B('Kz','zemepisný'),O('S','+ snos (vietor zľava +, sprava −)','− snos'),
+  B('Kv','kurz vodou'),O('P','+ prúd','− prúd'),
+  B('Kd','kurz do mapy'));
+ const w=h('div',{});w.append(h('p',{class:'hint',html:'DVSP = <b>D</b>eviace, <b>V</b>ariace, <b>S</b>nos, <b>P</b>roud. V príkladoch 1–3 je prúd nulový, takže Kv = Kd.'}),c);
+ return w;
+}
+
+/* ===================== ZÁLOŽKA: Z PAMÄTI ===================== */
+function renderPamat(el){
+ let mode='cue';
+ const wrap=h('div',{});
+ const chips=h('div',{class:'chips'});
+ const modes=[['cue','Prvé slová'],['num','Len čísla a fázy']];
+ const list=h('div',{});
+ function draw(){
+  chips.innerHTML='';modes.forEach(([k,t])=>chips.append(h('button',{class:'chip','aria-pressed':String(mode===k),onclick:()=>{mode=k;draw()}},t)));
+  list.innerHTML='';
+  PHASES.forEach(p=>{list.append(h('div',{class:'phase-label'},p.k+' · '+p.name));
+   p.steps.forEach(n=>{
+    const full=STEPS[n],cue=full.split(' ').slice(0,2).join(' ')+' …';
+    const s=h('div',{class:'step',role:'button',tabindex:'0','aria-expanded':'false'});
+    const t=h('div',{class:'t hid'},mode==='cue'?cue:'?');
+    s.append(h('div',{class:'n'},n+'.'),t);
+    const tog=()=>{const o=s.classList.toggle('open');s.setAttribute('aria-expanded',o);t.textContent=o?full:(mode==='cue'?cue:'?');t.classList.toggle('hid',!o);if(o&&RESULT_STEPS.includes(n))t.style.fontWeight='700'};
+    s.addEventListener('click',tog);s.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}});
+    list.append(s)})});
+ }
+ wrap.append(h('div',{class:'card'},h('p',{class:'task'},'Povedz si postup nahlas, potom si odkry'),h('p',{class:'muted'},'Klepni na krok a odkryje sa. Skús najprv celú fázu odrecitovať a až potom kontrolovať. Režim „len čísla“ je ťažší.')),chips,list,
+  h('div',{class:'row-actions'},h('button',{class:'btn',onclick:()=>list.querySelectorAll('.step:not(.open)').forEach(s=>s.click())},'Odkryť všetko'),h('button',{class:'btn',onclick:draw},'Skryť všetko')));
+ draw();el.append(wrap);
+}
+
+/* ===================== ZÁLOŽKA: PORADIE ===================== */
+function renderPoradie(el){
+ let scope='all';
+ const top=h('div',{class:'chips'});
+ const host=h('div',{});
+ const scopes=[['all','Celý postup (20)'],...PHASES.map(p=>[p.k,p.k+' · '+p.name])];
+ function start(){
+  top.innerHTML='';scopes.forEach(([k,t])=>top.append(h('button',{class:'chip','aria-pressed':String(scope===k),onclick:()=>{scope=k;start()}},t)));
+  host.innerHTML='';
+  const nums=scope==='all'?Object.keys(STEPS).map(Number):PHASES.find(p=>p.k===scope).steps;
+  let idx=0,wrong=0;const order=shuffle(nums);
+  const picked=h('ol',{class:'picked'});const pickBox=h('div',{class:'pick'});const info=h('p',{class:'muted'});
+  const upd=()=>{info.textContent=`Krok ${Math.min(idx+1,nums.length)} z ${nums.length} · chyby: ${wrong}`};
+  order.forEach(n=>{const b=h('button',{},STEPS[n]);
+   b.addEventListener('click',()=>{
+    if(n===nums[idx]){b.disabled=true;b.style.display='none';picked.append(h('li',{},h('span',{class:'n'},n+'.'),STEPS[n]));idx++;upd();
+     if(idx===nums.length){info.textContent=wrong===0?'Bez chyby. Skús to teraz bez pomoci z hlavy.':`Hotovo, chýb: ${wrong}. Zopakuj.`;pickBox.replaceChildren()}}
+    else{wrong++;upd();b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),400)}});
+   pickBox.append(b)});
+  upd();
+  host.append(info,picked,pickBox,h('div',{class:'row-actions'},h('button',{class:'btn',onclick:start},'Znova (iné poradie)')));
+ }
+ el.append(h('div',{class:'card'},h('p',{class:'task'},'Klikaj kroky v správnom poradí'),h('p',{class:'muted'},'Vyber celý postup, alebo len jednu fázu, ak sa ti 20 krokov zdá veľa. Zlý klik sa počíta ako chyba.')),top,host);
+ start();
+}
+
+/* ===================== ZÁLOŽKA: SCHODY (tréning DVSP) ===================== */
+function renderSchody(el){
+ let mode='down',ok=0,tot=0,cur;
+ const top=h('div',{class:'chips'});const host=h('div',{});const score=h('span',{class:'score'});
+ function gen(){
+  for(;;){
+   const wind=pick(Object.keys(WIND)),drf=rand(3,15),vr=pick([-6,-5,-4,-3,-2,2,3,4,5,6]);
+   if(mode==='down'){const kk=rand(0,359),dev=rnd(devAt(kk)),Km=norm(kk+dev),Kz=norm(Km+vr);
+    const rel=norm(WIND[wind]-Kz);if(Math.min(rel%180,180-rel%180)<30)continue;
+    const s=snosSign(WIND[wind],Kz)*drf;return {kk,wind,drf,vr,dev,Km,Kz,s,Kd:norm(Kz+s)}}
+   else{const kd=rand(0,359),rel=norm(WIND[wind]-kd);if(Math.min(rel%180,180-rel%180)<30)continue;
+    const s=snosSign(WIND[wind],kd)*drf,Kz=norm(kd-s),Km=norm(Kz-vr),kk=kkFromKm(Km);return {kd,wind,drf,vr,s,Kz,Km,kk,dev:rnd(angDiff(Km,kk))}}
+  }
+ }
+ const varTxt=v=>Math.abs(v)+'°'+(v>0?'E':'W')+' ('+fs(v)+'°)';
+ function draw(){
+  top.innerHTML='';[['down','Dolu: Kk → Kd'],['up','Hore: Kd → Kk']].forEach(([k,t])=>top.append(h('button',{class:'chip','aria-pressed':String(mode===k),onclick:()=>{mode=k;ok=0;tot=0;draw()}},t)));
+  cur=gen();host.innerHTML='';score.textContent=`správne ${ok} z ${tot}`;
+  const c=cur;let rows,task;
+  if(mode==='down'){
+   task=`Kk = ${pad(c.kk,3)}°, var ${varTxt(c.vr)}, vietor ${c.wind}, snos ${c.drf}°. Aký je Kd?`;
+   rows=[{label:'Kk',given:f3(c.kk)},
+    {label:'+ dev. (z tabuľky)',exp:c.dev,tol:1,signed:true,hint:`Dev. pre ${f3(c.kk)} interpoluj medzi ${pad(Math.floor(norm(c.kk)/10)*10,3)}° a ${pad((Math.floor(norm(c.kk)/10)*10+10)%360,3)}°.`},
+    {label:'= Km',exp:c.Km,tol:2,circ:true},
+    {label:'+ var',given:fs(c.vr)+'°'},
+    {label:'= Kz',exp:c.Kz,tol:2,circ:true},
+    {label:'+ snos (±)',exp:c.s,tol:0,signed:true,hint:`Vietor ${c.wind} (${WIND[c.wind]}°) a loď ide približne ${f3(c.Kz)}: vietor fúka ${windSide(c.wind,c.Kz)}.`},
+    {label:'= Kd',exp:c.Kd,tol:2,circ:true}];
+  }else{
+   task=`Kd = ${pad(c.kd,3)}°, var ${varTxt(c.vr)}, vietor ${c.wind}, snos ${c.drf}°. Aký je Kk?`;
+   rows=[{label:'Kd',given:f3(c.kd)},
+    {label:'− snos (±, hodnota aj so znamienkom)',exp:c.s,tol:0,signed:true,hint:`Vietor ${c.wind} (${WIND[c.wind]}°), loď ide približne ${f3(c.kd)}: vietor fúka ${windSide(c.wind,c.kd)}.`},
+    {label:'= Kz',exp:c.Kz,tol:2,circ:true},
+    {label:'− var',given:fs(c.vr)+'°'},
+    {label:'= Km',exp:c.Km,tol:2,circ:true},
+    {label:'− dev. (stĺpec KM → KK)',exp:c.dev,tol:1,signed:true,hint:`V stĺpci KM nájdi ${f3(c.Km)}. Kk je v riadku vľavo, dev = Km − Kk.`},
+    {label:'= Kk',exp:c.kk,tol:2,circ:true}];
+  }
+  let counted=false;
+  const s=stairs(rows,{onResult:(good,rev)=>{if(!counted&&!rev){counted=true;tot++;if(good)ok++;score.textContent=`správne ${ok} z ${tot}`}else if(!counted&&rev){counted=true;tot++;score.textContent=`správne ${ok} z ${tot}`}}});
+  host.append(h('div',{class:'card'},score,h('p',{class:'task'},task),s,devTable(),h('div',{class:'row-actions'},h('button',{class:'btn pri',onclick:draw},'Ďalšia úloha'))));
+ }
+ el.append(h('div',{class:'card'},h('p',{class:'task'},'Schody DVSP: tu sa robia chyby'),h('p',{class:'muted'},'Zámerne bez mapy. Cvičíš len korekcie kurzu, aby si znamienka robil bez rozmýšľania. Znamienko píš aj pri kladných hodnotách (+5, −20).')),top,host);
+ draw();
+}
+
+/* ===================== MAPA (fotka cvičnej mapy + kalibrácia) ===================== */
+const FIT={lat:[-0.00013016172414014875,-0.01343148331572348,70.41540230196546],lon:[0.021622798269754998,-0.0004885814309353849,12.704357320475632]};
+const MAP_W=2370,MAP_H=1650;
+function pxToLL(u,v){return {lat:50+(FIT.lat[0]*u+FIT.lat[1]*v+FIT.lat[2])/60,lon:1+(FIT.lon[0]*u+FIT.lon[1]*v+FIT.lon[2])/60}}
+function llToPx(lat,lon){const A=FIT.lat,B=FIT.lon,la=(lat-50)*60-A[2],lo=(lon-1)*60-B[2],det=A[0]*B[1]-A[1]*B[0];return {u:(la*B[1]-A[1]*lo)/det,v:(A[0]*lo-la*B[0])/det}}
+const SVGNS='http://www.w3.org/2000/svg';
+const sv=(tag,attrs={},txt)=>{const e=document.createElementNS(SVGNS,tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,v);if(txt!=null)e.textContent=txt;return e};
+
+function createMap(ex,r){
+ const k=r.k,ref=ex.ref;
+ const toXY=(lat,lon)=>({x:(lon-ref.lon)*60*k,y:(lat-ref.lat)*60});
+ const toLLg=(x,y)=>({lat:ref.lat+y/60,lon:ref.lon+x/(60*k)});
+ const el=h('div',{class:'mapbox',tabindex:'0','aria-label':'Mapa, ťahaním posúvaš, štipnutím približuješ'});
+ const world=h('div',{class:'world'});
+ const img=h('img',{src:'map.jpg',alt:'Cvičná mapa La Manche',draggable:'false',width:MAP_W,height:MAP_H});
+ world.append(img);
+ const svg=sv('svg',{class:'ovl'});
+ el.append(world,svg);
+ const readout=h('div',{class:'readout'});
+ const rulerOut=h('div',{class:'readout ruler',hidden:true});
+ let s=.5,tx=0,ty=0,grid=false,ruler=false;const items=[];
+ const W=()=>el.clientWidth||360,H=()=>el.clientHeight||300;
+ const clampS=v=>Math.min(3.2,Math.max(.16,v));
+ const S=(lat,lon)=>{const p=llToPx(lat,lon);return {x:p.u*s+tx,y:p.v*s+ty}};
+ const centerLL=()=>pxToLL((W()/2-tx)/s,(H()/2-ty)/s);
+ function lastPoint(){for(let i=items.length-1;i>=0;i--)if(items[i].type==='pt'&&items[i].ruler!==false)return items[i];return null}
+ function render(){
+  img.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+  while(svg.firstChild)svg.removeChild(svg.firstChild);
+  const w=W(),hh=H();
+  if(grid){const c=[pxToLL((0-tx)/s,(0-ty)/s),pxToLL((w-tx)/s,(0-ty)/s),pxToLL((0-tx)/s,(hh-ty)/s),pxToLL((w-tx)/s,(hh-ty)/s)];
+   const la0=Math.min(...c.map(x=>x.lat))-.01,la1=Math.max(...c.map(x=>x.lat))+.01,lo0=Math.min(...c.map(x=>x.lon))-.01,lo1=Math.max(...c.map(x=>x.lon))+.01;
+   for(let m=Math.ceil(la0*12)/12;m<la1;m+=1/12){const a=S(m,lo0),b=S(m,lo1);svg.append(sv('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#8a2be2','stroke-opacity':.45,'stroke-width':1}))}
+   for(let m=Math.ceil(lo0*12)/12;m<lo1;m+=1/12){const a=S(la0,m),b=S(la1,m);svg.append(sv('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#8a2be2','stroke-opacity':.45,'stroke-width':1}))}}
+  const lab=(x,y,t,col)=>{const e=sv('text',{x:x+7,y:y-7,class:'mlab',fill:col},t);svg.append(e)};
+  items.forEach(it=>{
+   if(it.type==='ray'||it.type==='seg'){
+    let a=it.from||it.a,b;
+    if(it.type==='ray'){const p=toXY(a.lat,a.lon),q=toLLg(p.x+it.len*Math.sin(it.brg*Math.PI/180),p.y+it.len*Math.cos(it.brg*Math.PI/180));b=q}else b=it.b;
+    const A=S(a.lat,a.lon),B=S(b.lat,b.lon);
+    svg.append(sv('line',{x1:A.x,y1:A.y,x2:B.x,y2:B.y,stroke:it.color,'stroke-width':2.2,'stroke-dasharray':it.dash?'8 5':'none','stroke-linecap':'round'}));
+    if(it.label){const mx=A.x+(B.x-A.x)*(it.lpos||.55),my=A.y+(B.y-A.y)*(it.lpos||.55);lab(mx,my,it.label,it.color)}
+   }});
+  items.forEach(it=>{if(it.type==='pt'){const P=S(it.lat,it.lon);
+    svg.append(sv('circle',{cx:P.x,cy:P.y,r:9,fill:'none',stroke:it.color,'stroke-width':2.4}),sv('circle',{cx:P.x,cy:P.y,r:2.2,fill:it.color}));
+    if(it.label)lab(P.x+4,P.y-2,it.label,it.color)}});
+  // krížik
+  const cx=w/2,cy=hh/2,g=7,L=22;
+  [[cx-L,cy,cx-g,cy],[cx+g,cy,cx+L,cy],[cx,cy-L,cx,cy-g],[cx,cy+g,cx,cy+L]].forEach(([x1,y1,x2,y2])=>svg.append(sv('line',{x1,y1,x2,y2,stroke:'#e5484d','stroke-width':2})));
+  svg.append(sv('circle',{cx,cy,r:1.6,fill:'#e5484d'}));
+  const c=centerLL();readout.textContent=`Krížik: ${ll(c.lat,true)}   ${ll(c.lon,false)}`;
+  if(ruler){const lp=lastPoint();rulerOut.hidden=false;
+   if(!lp)rulerOut.textContent='Pravítko: najprv označ nejaký bod.';
+   else{const p=toXY(lp.lat,lp.lon),q=toXY(c.lat,c.lon),dx=q.x-p.x,dy=q.y-p.y;rulerOut.textContent=`Pravítko od „${lp.label||'posledného bodu'}“ ku krížiku: smer ${f3(Math.atan2(dx,dy)*180/Math.PI)}, vzdialenosť ${Math.hypot(dx,dy).toFixed(1)} NM`}}
+  else rulerOut.hidden=true;
+ }
+ function setView(ns,cx,cy){ // zoom okolo bodu obrazovky
+  ns=clampS(ns);tx=cx-(cx-tx)*ns/s;ty=cy-(cy-ty)*ns/s;s=ns;render()}
+ function centerOn(lat,lon,ns){const p=llToPx(lat,lon);if(ns)s=clampS(ns);tx=W()/2-p.u*s;ty=H()/2-p.v*s;render()}
+ function fit(lls,margin=1.3){
+  const ps=lls.map(p=>llToPx(p.lat,p.lon));
+  const u0=Math.min(...ps.map(p=>p.u)),u1=Math.max(...ps.map(p=>p.u)),v0=Math.min(...ps.map(p=>p.v)),v1=Math.max(...ps.map(p=>p.v));
+  const bw=Math.max(u1-u0,260)*margin,bh=Math.max(v1-v0,200)*margin;
+  s=clampS(Math.min(W()/bw,H()/bh));tx=W()/2-(u0+u1)/2*s;ty=H()/2-(v0+v1)/2*s;render()}
+ // ovládanie
+ const ptrs=new Map();let last=null;
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});last=null});
+ el.addEventListener('pointermove',e=>{
+  if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId);
+  if(ptrs.size===1){tx+=e.clientX-p.x;ty+=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;render()}
+  else if(ptrs.size===2){
+   const o=[...ptrs.entries()].find(([id])=>id!==e.pointerId)[1];
+   const d0=Math.hypot(p.x-o.x,p.y-o.y);p.x=e.clientX;p.y=e.clientY;const d1=Math.hypot(p.x-o.x,p.y-o.y);
+   const b=el.getBoundingClientRect();if(d0>0)setView(s*d1/d0,(p.x+o.x)/2-b.left,(p.y+o.y)/2-b.top)}});
+ const up=e=>{ptrs.delete(e.pointerId)};
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ el.addEventListener('wheel',e=>{e.preventDefault();const b=el.getBoundingClientRect();setView(s*(e.deltaY<0?1.15:1/1.15),e.clientX-b.left,e.clientY-b.top)},{passive:false});
+ el.addEventListener('keydown',e=>{const st=40;if(e.key==='ArrowLeft'){tx+=st;render()}else if(e.key==='ArrowRight'){tx-=st;render()}else if(e.key==='ArrowUp'){ty+=st;render()}else if(e.key==='ArrowDown'){ty-=st;render()}else if(e.key==='+'||e.key==='='){setView(s*1.2,W()/2,H()/2)}else if(e.key==='-'){setView(s/1.2,W()/2,H()/2)}});
+ if(window.ResizeObserver)new ResizeObserver(()=>render()).observe(el);
+ const bar=h('div',{class:'mapbar'},
+  h('button',{class:'btn sm',onclick:()=>setView(s*1.35,W()/2,H()/2),'aria-label':'Priblížiť'},'+'),
+  h('button',{class:'btn sm',onclick:()=>setView(s/1.35,W()/2,H()/2),'aria-label':'Oddialiť'},'−'),
+  h('button',{class:'btn sm',onclick:()=>fit(areaPts())},'Príklad'),
+  h('button',{class:'btn sm',onclick:()=>{s=clampS(Math.min(W()/MAP_W,H()/MAP_H));tx=(W()-MAP_W*s)/2;ty=(H()-MAP_H*s)/2;render()}},'Celá mapa'),
+  h('button',{class:'btn sm','aria-pressed':'false',onclick:e=>{ruler=!ruler;e.currentTarget.setAttribute('aria-pressed',ruler);render()}},'Pravítko'),
+  h('button',{class:'btn sm','aria-pressed':'false',onclick:e=>{grid=!grid;e.currentTarget.setAttribute('aria-pressed',grid);render()}},'Mriežka 5′'));
+ const areaPts=()=>[...ex.marks,ex.target,toLLg(r.PP1.x,r.PP1.y),toLLg(r.PP2.x,r.PP2.y)].map(p=>({lat:p.lat,lon:p.lon}));
+ return {el,bar,readout,rulerOut,render,fit,areaPts,centerOn,centerLL,toXY,toLLg,
+  add(it){items.push(it);render()},clear(tag){for(let i=items.length-1;i>=0;i--)if(items[i].tag===tag)items.splice(i,1);render()},
+  distNM(a,b){const p=toXY(a.lat,a.lon),q=toXY(b.lat,b.lon);return Math.hypot(p.x-q.x,p.y-q.y)}};
+}
+
+/* ===================== ZÁLOŽKA: PRÍKLADY ===================== */
+function renderPriklady(el){
+ let cur=Math.min(EX.length-1,Math.max(0,(+sessionStorageGet('vnjEx')||1)-1));
+ const top=h('div',{class:'chips'});const host=h('div',{});
+ function sessionStorageGet(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
+ function pickEx(i){cur=i;try{sessionStorage.setItem('vnjEx',i+1)}catch(e){}start()}
+ function start(){
+  top.innerHTML='';EX.forEach((e,i)=>top.append(h('button',{class:'chip','aria-pressed':String(cur===i),onclick:()=>pickEx(i)},`${e.id}. ${e.name}`)));
+  host.innerHTML='';build(EX[cur])}
+ function build(ex){
+  const r=solve(ex),b=ex.book;
+  const map=createMap(ex,r);
+  const llOf=p=>map.toLLg(p.x,p.y);
+  const PP1=llOf(r.PP1),PP2=llOf(r.PP2);
+  const mapWrap=h('div',{class:'sticky'},map.el,map.readout,map.rulerOut,map.bar);
+  setTimeout(()=>map.fit(map.areaPts()),30);
+
+  const zad=h('div',{class:'card zadanie'});
+  zad.append(h('h2',{},`Príklad ${ex.id}: ${ex.name}`),h('p',{class:'muted'},ex.zad));
+  const dl=h('dl',{});const kv=(k,v)=>{dl.append(h('dt',{},k),h('dd',{html:v}))};
+  kv('Deklinácia',`${ex.varTxt}, plavba v roku ${ex.year}`);
+  ex.marks.forEach((m,i)=>kv(`Náměr ${i+1}`,`${m.n}: ${m.txt}, Nk = ${pad(m.nk,3)}°`));
+  kv('Plavba',`T1 = ${hm(ex.t1)} LT, Kk1 = ${pad(ex.kk1,3)}°, vietor ${ex.wind}, snos ${ex.drf1}°, v = ${ex.v} kn, do T2 = ${hm(ex.t2)}`);
+  kv('Cieľ',`${ex.target.n}: ${ex.target.txt}, snos ${ex.drf2}°`+(ex.target.note?`<br><span class="muted">${ex.target.note}</span>`:''));
+  kv('Hľadáme','Kk2 a čas T3, kedy tam doplávaš');
+  zad.append(dl,devTable());
+
+  const flow=h('div',{});
+  const phaseCard=(p,body)=>{const c=h('div',{class:'card'});
+   c.append(h('div',{class:'phase-h'},h('span',{class:'pl'},p.k),h('span',{},p.name)),
+    h('ol',{class:'steps'},p.steps.map(n=>h('li',{},h('span',{class:'n'},n+'.'),h('span',{class:RESULT_STEPS.includes(n)?'res':''},STEPS[n])))));
+   c.append(body);return c};
+  const done=(i,holder)=>{if(holder.querySelector('.next'))return;const bt=h('button',{class:'btn pri next',onclick:()=>{bt.disabled=true;bt.textContent='Hotovo';unlock(i+1)}},i<6?'Pokračovať na ďalšiu fázu':'Zobraziť zápis riešenia');holder.append(h('div',{class:'row-actions'},bt))};
+
+  /* podúlohy */
+  const markTask=({text,pt,tol,label,color,onOk,btn='Označ bod tu'})=>{
+   const sub=h('div',{class:'sub'});const msg=h('div',{class:'msg'});
+   const ok=(m,forced)=>{msg.className='msg ok';msg.textContent=m;b1.disabled=true;b2.disabled=true;map.add({type:'pt',lat:pt.lat,lon:pt.lon,label,color});onOk()};
+   const b1=h('button',{class:'btn pri',onclick:()=>{const d=map.distNM(map.centerLL(),pt);
+     if(d<=tol)ok(`Sedí (odchýlka ${d.toFixed(2)} NM).`);
+     else{msg.className='msg bad';msg.textContent=`Krížik je ${d.toFixed(1)} NM od správneho bodu. Skontroluj šírku (stupnica na pravom okraji mapy) a dĺžku (stupnica na hornom okraji).`}}},btn);
+   const b2=h('button',{class:'btn',onclick:()=>{map.centerOn(pt.lat,pt.lon);ok('Zobrazené.',true)}},'Ukáž kde');
+   sub.append(h('p',{html:text}),h('div',{class:'row-actions'},b1,b2),msg);return sub};
+  const rayTask=({text,expected,tol=1,hint,from,len,label,color,onOk,lpos})=>{
+   const sub=h('div',{class:'sub'});const msg=h('div',{class:'msg'});
+   const inp=h('input',{type:'text',inputmode:'decimal',autocomplete:'off','aria-label':'Uhol v stupňoch'});
+   const draw=()=>{map.add({type:'ray',from:from(),brg:expected[0],len,label,color,lpos});onOk()};
+   const chk=()=>{const v=num(inp.value);if(isNaN(v)){msg.className='msg bad';msg.textContent='Zadaj uhol v stupňoch.';return}
+    if(expected.some(e=>Math.abs(angDiff(v,e))<=tol)){inp.className='ok';msg.className='msg ok';msg.textContent='Čiara vynesená do mapy.';bt.disabled=true;rv.disabled=true;draw()}
+    else{inp.className='bad';msg.className='msg bad';msg.textContent=(hint&&hint(v))||'Nesedí. Skontroluj, aký smer a od ktorého bodu vynášaš.'}};
+   const bt=h('button',{class:'btn pri',onclick:chk},'Vyniesť do mapy');
+   const rv=h('button',{class:'btn',onclick:()=>{inp.value=Math.round(expected[0]);chk()}},'Ukáž riešenie');
+   inp.addEventListener('keydown',e=>{if(e.key==='Enter')chk()});
+   sub.append(h('div',{class:'inline'},h('label',{html:text}),inp),h('div',{class:'row-actions'},bt,rv),msg);return sub};
+  const reveal=(node,holder)=>{holder.append(node);return node};
+
+  const builders=[
+   // A
+   ()=>{const p=PHASES[0],holder=h('div',{});
+    const calc=h('div',{class:'calc'},`var = ${ex.varTxt.split(' (')[0]} + (${ex.year} − ${ex.varYear}) × zmena`);
+    const mk=(label,exp,tol)=>({label,exp,tol,inp:h('input',{type:'text',inputmode:'text',autocomplete:'off','aria-label':label})});
+    const ins=[mk('Variácia v roku '+ex.year+' (celé °, E +, W −)',[r.vr],0),mk('Nd1',[r.Nd[0]].concat(b.Nd?[b.Nd[0]]:[]),1),mk('Nd2',[r.Nd[1]].concat(b.Nd?[b.Nd[1]]:[]),1)];
+    const msg=h('div',{class:'msg'});const sl=h('div',{});ins.forEach(x=>sl.append(h('div',{class:'inline'},h('label',{},x.label),x.inp)));
+    const chk=()=>{let all=true;ins.forEach(x=>{const v=num(x.inp.value);const ok=!isNaN(v)&&x.exp.some(e=>Math.abs(angDiff(v,e))<=x.tol);x.inp.className=ok?'ok':'bad';all=all&&ok});
+     const v0=num(ins[0].inp.value);
+     msg.className='msg '+(all?'ok':'bad');
+     msg.textContent=all?'Správne.':(!isNaN(v0)&&v0!==r.vr&&Math.abs(v0-r.varMin/60)<1.01?`Variácia vychádza ${(r.varMin/60).toFixed(2)}°. Zaokrúhľuje sa na najbližší celý stupeň (minúty od 30 hore): ${fs(r.vr)}°.`:'Nesedí. Skontroluj počet rokov a znamienko (E +, W −).');
+     if(all)done(0,holder)};
+    holder.append(calc,sl,h('div',{class:'row-actions'},h('button',{class:'btn pri',onclick:chk},'Skontrolovať'),
+     h('button',{class:'btn',onclick:()=>{msg.className='msg';msg.innerHTML=`${ex.varTxt}: ${r.n} rokov × (${fs(ex.varChg)}′) = ${fs(r.n*ex.varChg)}′. Spolu ${fs(r.varMin)}′ = ${(r.varMin/60).toFixed(2)}° ≈ ${fs(r.vr)}° (zaokrúhli na najbližší stupeň). Nd = Nk + var.`}},'Pomôcka'),
+     h('button',{class:'btn',onclick:()=>{ins[0].inp.value=fs(r.vr);ins[1].inp.value=pad(r.Nd[0],3);ins[2].inp.value=pad(r.Nd[1],3);chk()}},'Ukáž riešenie')),msg);
+    return phaseCard(p,holder)},
+   // B
+   ()=>{const p=PHASES[1],holder=h('div',{});
+    holder.append(h('p',{class:'muted',html:'Posúvaj mapu prstom (alebo myšou), približuj štipnutím. <b>Červený krížik v strede</b> je tvoje „pero“, jeho súradnice vidíš pod mapou. Šírku čítaš na pravom okraji mapy, dĺžku na hornom.'}));
+    const t5=h('div',{}),t6=h('div',{}),t7=h('div',{}),t8=h('div',{});
+    const [m1,m2]=ex.marks;
+    const s1=markTask({text:`<b>Krok 4a.</b> Nájdi <b>${m1.n}</b>: ${m1.txt}.`,pt:m1,tol:.45,label:m1.n,color:'#1f5f99',onOk:()=>holder.append(s2)});
+    const s2=markTask({text:`<b>Krok 4b.</b> Nájdi <b>${m2.n}</b>: ${m2.txt}.`,pt:m2,tol:.45,label:m2.n,color:'#1f5f99',onOk:()=>holder.append(s3)});
+    const lopHint=i=>v=>Math.abs(angDiff(v,r.Nd[i]))<=1?'To je Nd, teda smer od lode k objektu. Z objektu vynášaš opačný smer (Nd ± 180°).':null;
+    const s3=rayTask({text:`<b>Krok 5a.</b> Z objektu <b>${m1.n}</b> vynes čiaru k lodi. Aký uhol nastavíš? (Nd1 = ${pad(r.Nd[0],3)}°)`,expected:[norm(r.Nd[0]+180)],hint:lopHint(0),from:()=>m1,len:r.dist1*2.2+12,label:`Nd1 ${f3(r.Nd[0])}`,color:'#c4007a',lpos:.35,onOk:()=>holder.append(s4)});
+    const s4=rayTask({text:`<b>Krok 5b.</b> To isté z objektu <b>${m2.n}</b>. (Nd2 = ${pad(r.Nd[1],3)}°)`,expected:[norm(r.Nd[1]+180)],hint:lopHint(1),from:()=>m2,len:r.dist1*2.2+12,label:`Nd2 ${f3(r.Nd[1])}`,color:'#c4007a',lpos:.35,onOk:()=>holder.append(s5)});
+    const s5=markTask({text:`<b>Krok 6.</b> Presuň krížik na <b>priesečník</b> oboch čiar (PP1 v čase ${hm(ex.t1)}) a označ ho.`,pt:PP1,tol:.5,label:`PP1 ${hm(ex.t1)}`,color:'#e5484d',btn:'Označ priesečník',onOk:()=>{
+      map.add({type:'pt',lat:PP1.lat,lon:PP1.lon,label:'',color:'#e5484d'});
+      holder.append(h('div',{class:'sub'},h('div',{class:'calc'},`PP1 ≈ ${ll(PP1.lat,true)}  ${ll(PP1.lon,false)}  (${hm(ex.t1)} LT)`)));done(1,holder)}});
+    holder.append(s1);
+    return phaseCard(p,holder)},
+   // C
+   ()=>{const p=PHASES[2],holder=h('div',{});
+    const rows=[{label:'Kk1',given:f3(ex.kk1)},
+     {label:'+ dev. (z tabuľky)',exp:r.dev1,tol:1,signed:true,hint:`Dev. pre ${f3(ex.kk1)} nájdi v tabuľke a interpoluj podľa potreby.`},
+     {label:'= Km1',exp:r.Km1,tol:2,circ:true},
+     {label:'+ var',given:fs(r.vr)+'°'},
+     {label:'= Kz1',exp:r.Kz1,tol:2,circ:true},
+     {label:'+ snos (±)',exp:r.s1,tol:0,signed:true,hint:`Vietor ${ex.wind} (${WIND[ex.wind]}°), loď ide asi ${f3(r.Kz1)}: vietor fúka ${windSide(ex.wind,r.Kz1)}.`},
+     {label:'= Kd1',exp:b.Kd1!=null?[r.Kd1,b.Kd1]:r.Kd1,tol:1,circ:true}];
+    let shown=false;
+    holder.append(stairs(rows,{onResult:ok=>{if(ok&&!shown){shown=true;
+      holder.append(rayTask({text:`<b>Krok 9.</b> Vynes <b>Kd1</b> z bodu PP1 do mapy. Aký uhol nastavíš?`,expected:b.Kd1!=null?[r.Kd1,b.Kd1]:[r.Kd1],tol:1,from:()=>PP1,len:r.dist1*1.6,label:`Kd1 ${f3(r.Kd1)}`,color:'#1f5f99',lpos:.5,onOk:()=>done(2,holder)}))}}}));
+    if(b.Kd1!=null)holder.append(h('p',{class:'hint'},`Kniha má Kd1 = ${f3(b.Kd1)}.`));
+    return phaseCard(p,holder)},
+   // D
+   ()=>{const p=PHASES[3],holder=h('div',{});
+    const inp=h('input',{type:'text',inputmode:'decimal',autocomplete:'off','aria-label':'Uplutá vzdialenosť v NM'});const msg=h('div',{class:'msg'});
+    const chk=()=>{const v=num(inp.value);const ok=!isNaN(v)&&Math.abs(v-r.dist1)<0.06;inp.className=ok?'ok':'bad';msg.className='msg '+(ok?'ok':'bad');
+     msg.textContent=ok?`Správne: ${ex.v} kn × ${ex.hours} h = ${r.dist1} NM. Na mape ju odmeriaš kružidlom na šírkovej stupnici (1′ šírky = 1 NM) od PP1 po čiare Kd1.`:'Nesedí. Vzdialenosť = rýchlosť × čas plavby.';
+     if(ok){map.add({type:'pt',lat:PP2.lat,lon:PP2.lon,label:`PP2 ${hm(ex.t2)}`,color:'#e5484d'});done(3,holder)}};
+    holder.append(h('div',{class:'inline'},h('label',{},`Čas plavby ${hm(ex.t1)} → ${hm(ex.t2)} pri ${ex.v} kn. Uplutá vzdialenosť (NM):`),inp),h('div',{class:'row-actions'},h('button',{class:'btn pri',onclick:chk},'Skontrolovať'),h('button',{class:'btn',onclick:()=>{msg.className='msg';msg.innerHTML=`d = v × t(min) / 60. Čas plavby ${hm(ex.t1)} → ${hm(ex.t2)} je ${ex.t2-ex.t1} min, takže ${ex.v} × ${ex.t2-ex.t1} / 60. <br>Pravidlo 6 minút: za 6 min preplávaš ${(ex.v/10).toFixed(1).replace('.',',')} NM.`}},'Pomôcka'),h('button',{class:'btn',onclick:()=>{inp.value=r.dist1;chk()}},'Ukáž riešenie')),msg);
+    return phaseCard(p,holder)},
+   // E
+   ()=>{const p=PHASES[4],holder=h('div',{});
+    holder.append(h('p',{class:'muted',html:'Tip: „Pravítko“ pod mapou ukazuje smer a vzdialenosť od posledného bodu ku krížiku. Je to náhrada uhlomeru a kružidla.'}));
+    const sub=markTask({text:`<b>Krok 12.</b> Nájdi cieľ <b>${ex.target.n}</b>: ${ex.target.txt}.`+(ex.target.note?`<br><span class="muted">${ex.target.note}</span>`:''),pt:ex.target,tol:.45,label:ex.target.n,color:'#2e7d4f',onOk:()=>{
+      map.add({type:'seg',a:PP2,b:ex.target,label:'',color:'#2e7d4f',dash:true});
+      const ang=rayTask({text:`<b>Krok 13–14.</b> Spojnicu PP2 → cieľ máš nakreslenú. Zmeraj jej smer, <b>Kd2</b>:`,expected:b.Kd2!=null?[r.Kd2,b.Kd2]:[r.Kd2],tol:2,from:()=>PP2,len:0.01,label:'',color:'#2e7d4f',onOk:()=>{map.clear('kd2');map.add({type:'seg',a:PP2,b:ex.target,label:`Kd2 ${f3(r.Kd2)}`,color:'#2e7d4f',dash:true,tag:'kd2'});done(4,holder)}});
+      holder.append(ang)}});
+    holder.append(sub);
+    return phaseCard(p,holder)},
+   // F
+   ()=>{const p=PHASES[5],holder=h('div',{});
+    const rows=[{label:'Kd2',given:f3(r.Kd2)},
+     {label:'− snos (±, hodnota aj so znamienkom)',exp:r.s2,tol:0,signed:true,hint:ex.drf2===0?'Snos je v tomto druhom úseku 0°.':`Vietor ${ex.wind} (${WIND[ex.wind]}°), loď ide ${f3(r.Kd2)}: vietor fúka ${windSide(ex.wind,r.Kd2)}.`},
+     {label:'= Kz2',exp:r.Kz2,tol:2,circ:true},
+     {label:'− var',given:fs(r.vr)+'°'},
+     {label:'= Km2',exp:r.Km2,tol:2,circ:true},
+     {label:'− dev. (stĺpec KM → KK)',exp:r.dev2,tol:1,signed:true,hint:`V stĺpci KM nájdi ${f3(r.Km2)}. Kk je v riadku vľavo, dev = Km − Kk.`},
+     {label:'= Kk2',exp:b.Kk2!=null?[r.Kk2,b.Kk2]:r.Kk2,tol:1,circ:true}];
+    holder.append(stairs(rows,{onResult:ok=>{if(ok)done(5,holder)}}),devTable(),h('p',{class:'hint'},`Kniha má Kk2 = ${f3(b.Kk2)}.`));
+    return phaseCard(p,holder)},
+   // G
+   ()=>{const p=PHASES[6],holder=h('div',{});
+    const d=h('input',{type:'text',inputmode:'decimal',autocomplete:'off','aria-label':'Vzdialenosť PP2 → cieľ v NM'});
+    const a=h('input',{type:'text',inputmode:'text',autocomplete:'off','aria-label':'Čas plavby h:mm',placeholder:'h:mm'});
+    const t=h('input',{type:'text',inputmode:'text',autocomplete:'off','aria-label':'Čas doplutia hh:mm',placeholder:'hh:mm'});
+    const msg=h('div',{class:'msg'});
+    const chk=()=>{const dd=num(d.value),du=parseHM(a.value),tt=parseHM(t.value);
+     const okD=!isNaN(dd)&&Math.abs(dd-r.D)<=0.5;
+     const okdu=!isNaN(du)&&(Math.abs(du-r.dur)<=3||(okD&&Math.abs(du-Math.round(dd/ex.v*60))<=2));
+     const okt=!isNaN(tt)&&(Math.abs(tt-r.T3)<=5||(b.T3!=null&&Math.abs(tt-b.T3)<=5)||(!isNaN(du)&&Math.abs(tt-(ex.t2+du))<=2&&okD));
+     d.className=okD?'ok':'bad';a.className=okdu?'ok':'bad';t.className=okt?'ok':'bad';
+     const all=okD&&okdu&&okt;msg.className='msg '+(all?'ok':'bad');
+     msg.textContent=all?'Správne.':(isNaN(dd)||isNaN(du)||isNaN(tt)?'Vyplň všetky tri políčka (čas ako h:mm alebo hhmm).':'Nesedí. Vzdialenosť meraj na šírkovej stupnici. Minúty = desatiny hodiny × 60, potom pripočítaj k T2.');
+     if(all)done(6,holder)};
+    holder.append(h('div',{class:'inline'},h('label',{},'Odmeraná vzdialenosť PP2 → cieľ (NM):'),d),h('div',{class:'inline'},h('label',{},`Čas plavby = vzdialenosť / ${ex.v} kn (h:mm):`),a),h('div',{class:'inline'},h('label',{},`T3 = ${hm(ex.t2)} + čas plavby:`),t),
+     h('div',{class:'row-actions'},h('button',{class:'btn pri',onclick:chk},'Skontrolovať'),h('button',{class:'btn',onclick:()=>{msg.className='msg';msg.innerHTML=`t(min) = d / v × 60 = d / ${ex.v} × 60. Rátaj rovno v minútach, nie v desatinách hodiny. Pravidlo 6 minút: za 6 min preplávaš ${(ex.v/10).toFixed(1).replace('.',',')} NM. Potom pripočítaj k T2 = ${hm(ex.t2)}.`}},'Pomôcka'),h('button',{class:'btn',onclick:()=>{d.value=r.D.toFixed(1);a.value=Math.floor(r.dur/60)+':'+pad(r.dur%60);t.value=hm(r.T3);chk()}},'Ukáž riešenie')),msg,
+     h('p',{class:'hint'},`Kniha: T3 = ${pad(Math.floor(b.T3/60))}${pad(b.T3%60)} (LT)${b.D?`, vzdialenosť ${b.D.toFixed(1)} NM`:''}.`));
+    return phaseCard(p,holder)},
+   // zápis
+   ()=>{const c=h('div',{class:'card'});
+    c.append(h('h2',{},'Zápis riešenia, tak ho napíš na papier'),
+     h('div',{class:'calc'},
+`var:  ${ex.varTxt.split(' (')[0]} → ${fs(r.vr)}°
+Nd1 = ${pad(ex.marks[0].nk,3)} ${fs(r.vr)} = ${pad(r.Nd[0],3)}°    Nd2 = ${pad(ex.marks[1].nk,3)} ${fs(r.vr)} = ${pad(r.Nd[1],3)}°
+PP1 (${hm(ex.t1)}) = priesečník
+Kk1 ${pad(ex.kk1,3)} ${fs(r.dev1)} (dev) = Km ${pad(r.Km1,3)} ${fs(r.vr)} (var) = Kz ${pad(r.Kz1,3)} ${fs(r.s1)} (snos) = Kd1 ${pad(r.Kd1,3)}°
+${ex.v} kn × ${ex.hours} h = ${r.dist1} NM → PP2 (${hm(ex.t2)})
+Kd2 = ${pad(r.Kd2,3)}°
+Kd2 ${pad(r.Kd2,3)} − (${fs(r.s2)}) = Kz ${pad(r.Kz2,3)} − (${fs(r.vr)}) = Km ${pad(r.Km2,3)} − (${fs(r.dev2)}) = Kk2 ${pad(r.Kk2,3)}°
+${r.D.toFixed(1)} NM / ${ex.v} kn = ${Math.floor(r.dur/60)} h ${pad(r.dur%60)} min
+T3 = ${hm(ex.t2)} + ${Math.floor(r.dur/60)}:${pad(r.dur%60)} = ${hm(r.T3)}`),
+     h('div',{class:'res-final',html:`<b>1. výsledok: Kk2 = ${f3(r.Kk2)}</b> (kniha ${f3(b.Kk2)})<br><b>2. výsledok: T3 = ${pad(Math.floor(r.T3/60))}${pad(r.T3%60)} LT</b> (kniha ${pad(Math.floor(b.T3/60))}${pad(b.T3%60)})`}),
+     h('div',{class:'row-actions'},h('button',{class:'btn pri',onclick:()=>pickEx((cur+1)%EX.length)},'Ďalší príklad'),h('button',{class:'btn',onclick:start},'Skúsiť tento znova')));
+    return c}
+  ];
+  function unlock(i){if(i>=builders.length)return;const node=builders[i]();flow.append(node);node.scrollIntoView({behavior:'smooth',block:i===builders.length-1?'start':'nearest'})}
+  host.append(mapWrap,zad,flow);
+  flow.append(builders[0]());
+  window.__map=map;
+ }
+ el.append(h('div',{class:'card'},h('p',{class:'task'},'Príklady zo skripta, celý postup na mape'),h('p',{class:'muted',html:'Zadania sú z kapitoly 1.20 (príklady 1–9). Mapa je fotka tvojej cvičnej mapy, preto je presnosť odčítania asi ±0,2 NM. Ty rátaš čísla a „kreslíš“ do mapy, aplikácia kontroluje.'})),top,host);
+ start();
+}
+
+/* ===================== NAVIGÁCIA ===================== */
+const TABS=[['postup','Postup',renderPostup],['pamat','Z pamäti',renderPamat],['poradie','Poradie',renderPoradie],['schody','Schody',renderSchody],['priklady','Príklady',renderPriklady]];
+const tabsEl=document.getElementById('tabs'),panel=document.getElementById('panel');
+function show(id,push){
+ const t=TABS.find(x=>x[0]===id)||TABS[0];
+ tabsEl.innerHTML='';TABS.forEach(x=>tabsEl.append(h('button',{class:'tab',role:'tab','aria-selected':String(x[0]===t[0]),onclick:()=>show(x[0],true)},x[1])));
+ panel.innerHTML='';t[2](panel);
+ if(push)try{history.replaceState(null,'','#'+t[0])}catch(e){location.hash=t[0]}
+ window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+</script>
+</body>
+</html>
