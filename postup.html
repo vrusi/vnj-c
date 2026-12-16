@@ -305,7 +305,7 @@ function renderPostup(el){
   const ol=h('ol',{class:'steps'});
   p.steps.forEach(n=>ol.append(h('li',{},h('span',{class:'n'},n+'.'),h('span',{class:RESULT_STEPS.includes(n)?'res':''},STEPS[n]))));
   c.append(ol,h('div',{class:'tip',html:p.tip}));
-  if(p.k==='C'||p.k==='F')c.append(chainBlock());
+  if(p.k==='C'||p.k==='F')c.append(chainBlock(),interpBlock());
   if(p.k==='D'||p.k==='G')c.append(triBlock());
   el.append(c);
  });
@@ -328,6 +328,23 @@ function triBlock(){
   <ul><li><b>D</b> = distance (vzdialenosť, NM)</li><li><b>S</b> = speed (rýchlosť, kn)</li><li><b>T</b> = time (čas, <u>v hodinách</u>)</li>
   <li>zakryješ, čo hľadáš: <b>D = S × T</b>, <b>S = D / T</b>, <b>T = D / S</b></li>
   <li>1 kn = 1 NM/h, preto čas v minútach vydeľ 60</li></ul>`;
+ return w}
+/* trojčlenka na deviačnú tabuľku */
+const KMcol=DEV.map((d,i)=>norm(i*10+d));
+const dc=n=>n.toFixed(1).replace('.',',');
+function hintDown(kk){kk=norm(kk);const i=Math.floor(kk/10),k0=i*10,d0=DEV[i],d1=DEV[(i+1)%36],dk=Math.round((kk-k0)*10)/10;
+ if(dk===0)return `Kk ${pad(k0,3)}° je priamo v tabuľke: dev ${fs(d0)}°.`;
+ const x=(d1-d0)*dk/10;
+ return `Riadky Kk ${pad(k0,3)}° (dev ${fs(d0)}°) a ${pad((k0+10)%360,3)}° (dev ${fs(d1)}°). Trojčlenka: 10° ↔ ${fs(d1-d0)}° a ${dk}° ↔ x, x = ${dk} × ${fs(d1-d0)} / 10 = ${dc(x)}°. Dev = ${fs(d0)} ${x<0?'−':'+'} ${dc(Math.abs(x))} ≈ ${fs(rnd(d0+x))}°.`}
+function hintUp(km){km=norm(km);for(let i=0;i<36;i++){const a=KMcol[i],b=KMcol[(i+1)%36],d=norm(b-a),t=norm(km-a);
+  if(t<=d){const x=t*10/d;if(t===0)return `Km ${pad(a,3)}° je priamo v stĺpci KM: Kk ${pad(i*10,3)}°.`;
+   return `Riadky KM ${pad(a,3)}° (Kk ${pad(i*10,3)}°) a ${pad(b,3)}° (Kk ${pad((i*10+10)%360,3)}°). Trojčlenka: ${d}° (KM) ↔ 10° (Kk) a ${t}° ↔ x, x = ${t} × 10 / ${d} = ${dc(x)}°. Kk = ${pad(i*10,3)} + ${dc(x)} ≈ ${pad(Math.round(i*10+x)%360,3)}°.`}}return ''}
+function interpBlock(){
+ const w=h('div',{class:'tip'});
+ w.innerHTML=`<b>Deviácia medzi riadkami = trojčlenka.</b><br>
+ <u>Dolu (Kk → dev)</u>, Kk 287°: riadky 280° (+13) a 290° (+10).<div class="calc">10° (Kk) ↔ −3° (dev)\n 7° (Kk) ↔ x     x = 7 × (−3) / 10 = −2,1\ndev = +13 − 2,1 ≈ +11°</div>
+ <u>Hore (Km → Kk)</u>, Km 298°: riadky KM 293° (Kk 280°) a 300° (Kk 290°).<div class="calc">7° (KM) ↔ 10° (Kk)\n5° (KM) ↔ x     x = 5 × 10 / 7 = 7,1\nKk = 280 + 7,1 ≈ 287°</div>
+ Kontrola: Kk + dev = Km (287 + 11 = 298). Najbližší riadok nestačí, dá chybu 1–2°.`;
  return w}
 function chainBlock(){
  const c=h('div',{class:'chain'});
@@ -416,7 +433,7 @@ function renderSchody(el){
   if(mode==='down'){
    task=`Kk = ${pad(c.kk,3)}°, var ${varTxt(c.vr)}, vietor ${c.wind}, snos ${c.drf}°. Aký je Kd?`;
    rows=[{label:'Kk',given:f3(c.kk)},
-    {label:'+ dev. (z tabuľky)',exp:c.dev,tol:1,signed:true,hint:`Dev. pre ${f3(c.kk)} interpoluj medzi ${pad(Math.floor(norm(c.kk)/10)*10,3)}° a ${pad((Math.floor(norm(c.kk)/10)*10+10)%360,3)}°.`},
+    {label:'+ dev. (z tabuľky)',exp:c.dev,tol:1,signed:true,hint:hintDown(c.kk)},
     {label:'= Km',exp:c.Km,tol:2,circ:true},
     {label:'+ var',given:fs(c.vr)+'°'},
     {label:'= Kz',exp:c.Kz,tol:2,circ:true},
@@ -429,7 +446,7 @@ function renderSchody(el){
     {label:'= Kz',exp:c.Kz,tol:2,circ:true},
     {label:'− var',given:fs(c.vr)+'°'},
     {label:'= Km',exp:c.Km,tol:2,circ:true},
-    {label:'− dev. (stĺpec KM → KK)',exp:c.dev,tol:1,signed:true,hint:`V stĺpci KM nájdi ${f3(c.Km)}. Kk je v riadku vľavo, dev = Km − Kk.`},
+    {label:'− dev. (stĺpec KM → KK)',exp:c.dev,tol:1,signed:true,hint:hintUp(c.Km)},
     {label:'= Kk',exp:c.kk,tol:2,circ:true}];
   }
   let counted=false;
@@ -622,7 +639,7 @@ function renderPriklady(el){
    // C
    ()=>{const p=PHASES[2],holder=h('div',{});
     const rows=[{label:'Kk1',given:f3(ex.kk1)},
-     {label:'+ dev. (z tabuľky)',exp:r.dev1,tol:1,signed:true,hint:`Dev. pre ${f3(ex.kk1)} nájdi v tabuľke a interpoluj podľa potreby.`},
+     {label:'+ dev. (z tabuľky)',exp:r.dev1,tol:1,signed:true,hint:hintDown(ex.kk1)},
      {label:'= Km1',exp:r.Km1,tol:2,circ:true},
      {label:'+ var',given:fs(r.vr)+'°'},
      {label:'= Kz1',exp:r.Kz1,tol:2,circ:true},
@@ -657,7 +674,7 @@ function renderPriklady(el){
      {label:'= Kz2',exp:r.Kz2,tol:2,circ:true},
      {label:'− var',given:fs(r.vr)+'°'},
      {label:'= Km2',exp:r.Km2,tol:2,circ:true},
-     {label:'− dev. (stĺpec KM → KK)',exp:r.dev2,tol:1,signed:true,hint:`V stĺpci KM nájdi ${f3(r.Km2)}. Kk je v riadku vľavo, dev = Km − Kk.`},
+     {label:'− dev. (stĺpec KM → KK)',exp:r.dev2,tol:1,signed:true,hint:hintUp(r.Km2)},
      {label:'= Kk2',exp:b.Kk2!=null?[r.Kk2,b.Kk2]:r.Kk2,tol:1,circ:true}];
     holder.append(stairs(rows,{onResult:ok=>{if(ok)done(5,holder)}}),devTable(),h('p',{class:'hint'},`Kniha má Kk2 = ${f3(b.Kk2)}.`));
     return phaseCard(p,holder)},
