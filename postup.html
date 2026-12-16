@@ -129,7 +129,6 @@ button.btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent
 </head>
 <body>
 <main>
-  <a href="index.html" style="display:inline-block;min-height:44px;line-height:44px;color:var(--accent)">← späť na otázky</a>
   <h1>Navigačný príklad: postup krok za krokom</h1>
   <p class="sub">Podľa skripta NÁMOŘNÍ KURZ C, kapitola 1.19 a príklady 1.20. Postup sa dá naučiť ako básnička, ak ho opakuješ nahlas a nie len čítaš.</p>
 
@@ -774,5 +773,6 @@ function show(id,push){
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
 show(location.hash.slice(1));
 </script>
+<script src="nav.js"></script>
 </body>
 </html>

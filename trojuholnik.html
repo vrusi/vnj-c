@@ -41,7 +41,7 @@ ol{padding-left:20px;margin:6px 0 0}li{margin-bottom:4px}
 </head>
 <body>
 <header><div>
-  <a class="back" href="index.html">← späť na otázky</a>
+  <a class="back" href="index.html">← späť na zbierku</a>
   <h1>Nulový bod na poludník, číslo odčítaš tam, kde ho poludník pretne</h1>
   <p>Trojuholník chyť a ťahaj. Otáčaš ho fialovým úchytom v rohu alebo tlačidlami. Keď je nulový bod na poludníku (zvislá čiara), ukáže sa, čo čítaš na stupnici.</p>
 </div></header>
@@ -250,5 +250,6 @@ layout(); build(); setMode('meas');
 new ResizeObserver(()=>{ if(layout()){ build(); setMode(st.mode); } }).observe(svg);
 }
 </script>
+<script src="nav.js"></script>
 </body>
 </html>
