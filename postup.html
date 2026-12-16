@@ -308,6 +308,7 @@ function renderPostup(el){
   if(p.k==='C'||p.k==='F')c.append(chainBlock(),interpBlock());
   if(p.k==='D'||p.k==='G')c.append(triBlock());
   el.append(c);
+  if(p.k==='C')el.append(interpViz());
  });
  el.append(h('div',{class:'card'},h('h2',{},'Čo sa najčastejšie pokazí'),
   h('ul',{html:
@@ -332,13 +333,51 @@ function triBlock(){
 /* trojčlenka na deviačnú tabuľku */
 const KMcol=DEV.map((d,i)=>norm(i*10+d));
 const dc=n=>n.toFixed(1).replace('.',',');
-function hintDown(kk){kk=norm(kk);const i=Math.floor(kk/10),k0=i*10,d0=DEV[i],d1=DEV[(i+1)%36],dk=Math.round((kk-k0)*10)/10;
+function hintDownT(kk){kk=norm(kk);const i=Math.floor(kk/10),k0=i*10,d0=DEV[i],d1=DEV[(i+1)%36],dk=Math.round((kk-k0)*10)/10;
  if(dk===0)return `Kk ${pad(k0,3)}° je priamo v tabuľke: dev ${fs(d0)}°.`;
  const x=(d1-d0)*dk/10;
  return `Riadky Kk ${pad(k0,3)}° (dev ${fs(d0)}°) a ${pad((k0+10)%360,3)}° (dev ${fs(d1)}°). Trojčlenka: 10° ↔ ${fs(d1-d0)}° a ${dk}° ↔ x, x = ${dk} × ${fs(d1-d0)} / 10 = ${dc(x)}°. Dev = ${fs(d0)} ${x<0?'−':'+'} ${dc(Math.abs(x))} ≈ ${fs(rnd(d0+x))}°.`}
-function hintUp(km){km=norm(km);for(let i=0;i<36;i++){const a=KMcol[i],b=KMcol[(i+1)%36],d=norm(b-a),t=norm(km-a);
+function hintUpT(km){km=norm(km);for(let i=0;i<36;i++){const a=KMcol[i],b=KMcol[(i+1)%36],d=norm(b-a),t=norm(km-a);
   if(t<=d){const x=t*10/d;if(t===0)return `Km ${pad(a,3)}° je priamo v stĺpci KM: Kk ${pad(i*10,3)}°.`;
    return `Riadky KM ${pad(a,3)}° (Kk ${pad(i*10,3)}°) a ${pad(b,3)}° (Kk ${pad((i*10+10)%360,3)}°). Trojčlenka: ${d}° (KM) ↔ 10° (Kk) a ${t}° ↔ x, x = ${t} × 10 / ${d} = ${dc(x)}°. Kk = ${pad(i*10,3)} + ${dc(x)} ≈ ${pad(Math.round(i*10+x)%360,3)}°.`}}return ''}
+/* vizuálna interpolácia */
+function interpData(mode,val){val=norm(val);
+ if(mode==='down'){const i=Math.floor(val/10),a=i*10,t=Math.round((val-a)*10)/10,d=10,r0=DEV[i],r1=DEV[(i+1)%36],res=r0+(r1-r0)*t/d;
+  return {top:'Kk',bot:'dev.',topA:pad(a,3)+'°',topB:pad((a+10)%360,3)+'°',botA:fs(r0)+'°',botB:fs(r1)+'°',t,d,f:t/d,res,resTxt:fs(rnd(res))+'°',ch:r1-r0,r0,valTxt:pad(Math.round(val),3)+'°',unit:10}}
+ for(let i=0;i<36;i++){const a=KMcol[i],b=KMcol[(i+1)%36],d=norm(b-a),t=norm(val-a);
+  if(t<=d){const res=i*10+10*t/d;return {top:'Km',bot:'Kk',topA:pad(a,3)+'°',topB:pad(b,3)+'°',botA:pad(i*10,3)+'°',botB:pad((i*10+10)%360,3)+'°',t,d,f:t/d,res,resTxt:pad(Math.round(res)%360,3)+'°',ch:10,r0:i*10,valTxt:pad(Math.round(val),3)+'°',unit:d}}}
+ return null}
+function interpSVG(mode,val){const D=interpData(mode,val);if(!D)return '';
+ const x0=30,x1=290,mx=x0+(x1-x0)*D.f,yt=50,yb=142;
+ const ln=(x1_,y1,x2,y2,st,w,extra='')=>`<line x1="${x1_}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${st}" stroke-width="${w}" ${extra}/>`;
+ let o=`<svg viewBox="0 0 320 200" role="img" aria-label="Interpolácia medzi dvoma riadkami tabuľky" style="width:100%;max-width:440px;height:auto;display:block;margin:6px auto">`;
+ o+=`<text x="160" y="13" text-anchor="middle" font-size="11" fill="var(--muted)">${D.top} (poznáš)</text><text x="160" y="196" text-anchor="middle" font-size="11" fill="var(--muted)">${D.bot} (hľadáš)</text>`;
+ o+=ln(x0,yt,mx,yt,'var(--accent)',7,'stroke-linecap="round"')+ln(mx,yt,x1,yt,'var(--border)',7,'stroke-linecap="round"');
+ o+=ln(x0,yb,mx,yb,'var(--ok)',7,'stroke-linecap="round"')+ln(mx,yb,x1,yb,'var(--border)',7,'stroke-linecap="round"');
+ o+=ln(x0,yt,x0,yb,'var(--muted)',1,'stroke-dasharray="3 3"')+ln(x1,yt,x1,yb,'var(--muted)',1,'stroke-dasharray="3 3"')+ln(mx,yt,mx,yb,'var(--text)',1.5);
+ o+=`<circle cx="${mx}" cy="${yt}" r="7" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/><circle cx="${mx}" cy="${yb}" r="7" fill="var(--ok)" stroke="var(--card)" stroke-width="2"/>`;
+ o+=`<g font-size="13" font-weight="700" text-anchor="middle" fill="var(--text)"><text x="${x0}" y="32">${D.topA}</text><text x="${x1}" y="32">${D.topB}</text><text x="${x0}" y="166">${D.botA}</text><text x="${x1}" y="166">${D.botB}</text></g>`;
+ o+=`<text x="${Math.min(Math.max(mx,x0+10),x1-10)}" y="72" text-anchor="middle" font-size="14" font-weight="700" fill="var(--accent)" paint-order="stroke" stroke="var(--card)" stroke-width="4">${D.valTxt}</text>`;
+ o+=`<text x="${Math.min(Math.max(mx,x0+14),x1-14)}" y="125" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ok)" paint-order="stroke" stroke="var(--card)" stroke-width="4">≈ ${D.resTxt}</text>`;
+ o+=`<text x="160" y="99" text-anchor="middle" font-size="12" fill="var(--text)">${D.t} z ${D.d} = ${D.f.toFixed(2).replace('.',',')} cesty</text>`;
+ return o+'</svg>'}
+function interpText(mode,val){const D=interpData(mode,val);if(!D)return '';
+ if(mode==='down')return `Dev. = ${fs(DEV[Math.floor(norm(val)/10)])} ${D.ch<0?'−':'+'} ${dc(Math.abs(D.ch)*D.f)} ≈ <b>${D.resTxt}</b> &nbsp;(${D.t}/10 × ${fs(D.ch)}° = ${dc(D.ch*D.f)}°)`;
+ return `Kk = ${D.botA.slice(0,3)} + ${dc(10*D.f)} ≈ <b>${D.resTxt}</b> &nbsp;(${D.t}/${D.d} × 10° = ${dc(10*D.f)}°)`}
+function interpViz(){
+ let mode='up',val={up:298,down:287};
+ const wrap=h('div',{class:'card'});const chips=h('div',{class:'chips'});const out=h('div',{});
+ const rng=h('input',{type:'range',min:0,max:359,step:1,value:val.up,'aria-label':'Hodnota v stupňoch',style:'width:100%;min-height:44px;accent-color:var(--accent)'});
+ const lab=h('div',{class:'muted'});
+ function draw(){
+  chips.innerHTML='';[['up','Hore: Km → Kk'],['down','Dolu: Kk → dev.']].forEach(([k,t])=>chips.append(h('button',{class:'chip','aria-pressed':String(mode===k),onclick:()=>{mode=k;rng.value=val[k];draw()}},t)));
+  lab.textContent=mode==='up'?'Posuň Km a pozeraj, kde padne medzi dva riadky stĺpca KM':'Posuň Kk a pozeraj, kde padne medzi dva riadky stĺpca KK';
+  out.innerHTML=interpSVG(mode,val[mode])+'<div style="text-align:center">'+interpText(mode,val[mode])+'</div>'}
+ rng.addEventListener('input',()=>{val[mode]=+rng.value;out.innerHTML=interpSVG(mode,val[mode])+'<div style="text-align:center">'+interpText(mode,val[mode])+'</div>'});
+ wrap.append(h('h2',{},'Interpolácia nakreslená'),h('p',{class:'muted',html:'Dva riadky tabuľky sú dve zarážky. Tvoja hodnota padne <b>niekde medzi nimi</b> (modrá časť hore je jej podiel). Na rovnakom podiele leží výsledok na dolnej osi (zelená časť).'}),chips,lab,rng,out);
+ draw();return wrap}
+const hintDown=kk=>hintDownT(kk)+interpSVG('down',kk);
+const hintUp=km=>hintUpT(km)+interpSVG('up',km);
 function interpBlock(){
  const w=h('div',{class:'tip'});
  w.innerHTML=`<b>Deviácia medzi riadkami = trojčlenka.</b><br>
